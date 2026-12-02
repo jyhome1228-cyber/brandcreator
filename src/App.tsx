@@ -201,7 +201,7 @@ export default function App() {
     } catch (e) {
       if (revision !== saveRevision.current) return false;
       setSaveStatus('error');
-      setLibraryError(e instanceof Error ? e.message : '브라우저 저장에 실패했습니다. JSON 파일로 백업해 주세요.');
+      setLibraryError(e instanceof Error ? e.message : '브라우저에 저장하지 못했습니다. 프로젝트 백업을 이용해 주세요.');
       return false;
     }
   };
@@ -282,7 +282,7 @@ export default function App() {
   const createNewProject = async (nextIndustry?: IndustryId) => {
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     if (hasDraftContent() && !(await saveToBrowser())) {
-      window.alert('현재 프로젝트를 저장하지 못했습니다. 작업을 보호하기 위해 새 프로젝트 생성을 중단합니다. JSON 백업 후 다시 시도해 주세요.');
+      window.alert('현재 프로젝트를 저장하지 못했습니다. 프로젝트를 백업한 후 새로 만들기를 다시 시도해 주세요.');
       return;
     }
     const nextId=newProjectId();
@@ -357,12 +357,12 @@ export default function App() {
     if (exportLock.current) return;
     setExportError('');
     try { downloadSvg(makePage(), project.englishName || project.name); void recordBetaUsage('export_svg').catch(()=>{}); }
-    catch (cause) { console.error('BRAMER SVG export error', cause); setExportError('SVG 파일을 내보내지 못했습니다. 로고와 출력 설정을 확인해 주세요.'); }
+    catch (cause) { console.error('BRAMER SVG export error', cause); setExportError('SVG 파일을 저장하지 못했습니다. 로고와 출력 설정을 확인해 주세요.'); }
   };
   const exportDocument = async (kind: 'zip' | 'pdf') => {
     if (exportLock.current) return;
     setExportError('');
-    if (!enabledPages.length) { setExportError('출력할 페이지를 선택해 주세요.'); return; }
+    if (!enabledPages.length) { setExportError('저장할 페이지를 하나 이상 선택해 주세요.'); return; }
     exportLock.current = true;
     setExportBusy(kind);
     try {
@@ -429,7 +429,7 @@ export default function App() {
     if (!file) return;
     setError('');
     if (/\.ai$/i.test(file.name)) {
-      setError('AI 파일은 직접 업로드할 수 없어요. Illustrator에서 로고를 연 뒤, 파일 > 다른 이름으로 저장 > 파일 형식 SVG를 선택해 저장한 후 다시 업로드해 주세요.');
+      setError('AI 파일은 Illustrator에서 SVG 형식으로 저장한 후 올려 주세요.');
       event.target.value = '';
       return;
     }
@@ -474,11 +474,11 @@ export default function App() {
     try {
       const data: unknown = JSON.parse(await file.text());
       if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 1 || !('project' in data) || !data.project || typeof data.project !== 'object') {
-        throw new Error('올바른 브레이머 프로젝트 파일이 아닙니다.');
+        throw new Error('BRAMER에서 백업한 프로젝트 파일을 선택해 주세요.');
       }
       const snapshot = data as { project: BrandProject; industry?: IndustryId; selectedCategories?: GuidelineCategory[]; enabled?: Record<string, boolean> };
       if (typeof snapshot.project.name !== 'string' || typeof snapshot.project.englishName !== 'string' || !snapshot.project.colors || !snapshot.project.typography || !snapshot.project.rules) {
-        throw new Error('프로젝트 파일에 필수 브랜드 정보가 없습니다.');
+        throw new Error('프로젝트 파일에 필요한 브랜드 정보가 없습니다. 다른 백업 파일을 선택해 주세요.');
       }
       const restoredIndustry = INDUSTRIES.some(item => item.id === snapshot.industry) ? snapshot.industry! : 'service';
       const restoredModules = Array.isArray(snapshot.selectedCategories)
@@ -486,13 +486,13 @@ export default function App() {
         : getDefaultSelection(restoredIndustry);
       const saved = snapshot.project;
       if ([saved.description, saved.slogan, saved.year, saved.typography.title, saved.typography.body].some(value => typeof value !== 'string') || ![saved.colors.primary, saved.colors.secondary, saved.colors.accent].every(value => typeof value === 'string' && isHex(value)) || ![saved.rules.clearSpace, saved.rules.minimumPrintMm, saved.rules.minimumDigitalPx].every(value => typeof value === 'number' && Number.isFinite(value) && value > 0)) {
-        throw new Error('프로젝트 파일의 색상, 서체 또는 규정 정보가 올바르지 않습니다.');
+        throw new Error('프로젝트의 색상, 서체 또는 사용 규정 정보가 올바르지 않습니다. 다른 백업 파일을 선택해 주세요.');
       }
       const safeLogo = saved.logo && typeof saved.logo.raw === 'string' && typeof saved.logo.fileName === 'string'
         ? parseLogoSvg(saved.logo.raw, saved.logo.fileName)
         : null;
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-      if (hasDraftContent() && !(await saveToBrowser())) throw new Error('현재 프로젝트를 저장하지 못했습니다. 기존 작업을 보호하기 위해 불러오기를 중단했습니다.');
+      if (hasDraftContent() && !(await saveToBrowser())) throw new Error('현재 작업을 저장하지 못했습니다. 먼저 저장하거나 백업해 주세요.');
       setIndustry(restoredIndustry);
       setSelectedCategories(restoredModules);
       const importedId=newProjectId();
@@ -515,19 +515,22 @@ export default function App() {
 
   const generate = () => {
     if (!project.name.trim()) {
-      setError('브랜드명을 입력해주세요.');
+      setSetupStep(1);
+      setError('브랜드명을 입력해 주세요.');
       return;
     }
     if (!project.englishName.trim()) {
-      setError('영문 브랜드명을 입력해주세요. 가이드 내지 헤더에 필수로 사용됩니다.');
+      setSetupStep(1);
+      setError('영문 브랜드명을 입력해 주세요.');
       return;
     }
     if (!project.logo) {
-      setError('SVG 형식의 로고 파일을 업로드해 주세요. AI 파일은 Illustrator에서 SVG로 저장하면 됩니다.');
+      setSetupStep(3);
+      setError('SVG 로고를 먼저 올려 주세요.');
       return;
     }
     if (generation.failed || !pages.length) {
-      setError('가이드라인을 생성하지 못했습니다. 로고와 브랜드 설정을 확인한 후 다시 시도해 주세요.');
+      setError('가이드라인을 만들지 못했습니다. 로고와 브랜드 정보를 확인한 후 다시 시도해 주세요.');
       return;
     }
     setError('');
@@ -571,11 +574,11 @@ export default function App() {
       <div className="bramer-dash bramer-create-shell setup-mode">
         <header className="bramer-dash-header">
           <button type="button" className="bramer-dash-logo" onClick={goHome} aria-label="Bramer 서비스 소개로 이동"><BramerLogo /></button>
-          <span className="bramer-dash-product">브랜드 가이드라인 제작 <span className="bramer-save-state">{saveStatus === 'saving' ? '· 저장 중' : saveStatus === 'saved' ? '· 브라우저에 저장됨' : saveStatus === 'error' ? '· 저장 실패' : ''}</span></span>
+          <span className="bramer-dash-product">브랜드 가이드라인 제작 <span className="bramer-save-state">{saveStatus === 'saving' ? '· 저장 중' : saveStatus === 'saved' ? '· 저장 완료' : saveStatus === 'error' ? '· 저장하지 못함' : ''}</span></span>
           <div className="bramer-create-header-actions">
             <label className="bramer-create-import">프로젝트 불러오기<input type="file" accept=".json,application/json" onChange={event => void restoreProject(event)} /></label>
-            <button type="button" className="button secondary" onClick={backupProject}>JSON 백업</button>
-            <button type="button" className="bramer-dash-header-start" onClick={() => void saveToBrowser()}>브라우저 저장</button>
+            <button type="button" className="button secondary" onClick={backupProject}>프로젝트 백업</button>
+            <button type="button" className="bramer-dash-header-start" onClick={() => void saveToBrowser()}>저장</button>
           </div>
         </header>
         <div className="bramer-dash-layout">
@@ -649,11 +652,11 @@ export default function App() {
                   <div className="field-grid two-column">
                     <label className="field">
                       <span>브랜드명 *</span>
-                      <input value={project.name} onChange={(e) => updateProject('name', e.target.value)} placeholder="브랜드명" />
+                      <input value={project.name} onChange={(e) => updateProject('name', e.target.value)} placeholder="브랜드명" required />
                     </label>
                     <label className="field">
                       <span>영문 브랜드명 *</span>
-                      <input value={project.englishName} onChange={(e) => updateProject('englishName', e.target.value)} placeholder="Brand name" required />
+                      <input value={project.englishName} onChange={(e) => updateProject('englishName', e.target.value)} placeholder="Brand name" required aria-label="영문 브랜드명" />
                     </label>
                   </div>
                   <label className="field">
@@ -758,8 +761,8 @@ export default function App() {
                       <div className="analysis-summary-grid">
                         <div className="analysis-primary-card">
                           <span>로고 유형</span>
-                          <strong>{project.logo.analysis.classification.type.replace('-', ' ').toUpperCase()}</strong>
-                          <small>{project.logo.analysis.geometry.orientation.toUpperCase()}</small>
+                          <strong>{({wordmark:'워드마크',symbol:'심볼',combination:'조합형',emblem:'엠블럼',unknown:'분류 어려움'})[project.logo.analysis.classification.type]}</strong>
+                          <small>{({horizontal:'가로형',vertical:'세로형',compact:'정방형',balanced:'균형형'})[project.logo.analysis.geometry.orientation]}</small>
                         </div>
                         <div className="analysis-metric">
                           <span>시각 영역 비율</span>
@@ -768,7 +771,7 @@ export default function App() {
                         </div>
                         <div className="analysis-metric">
                           <span>구조 복잡도</span>
-                          <strong>{project.logo.analysis.structure.complexity.replace('-', ' ').toUpperCase()}</strong>
+                          <strong>{({low:'낮음',medium:'보통',high:'높음','very-high':'매우 높음'})[project.logo.analysis.structure.complexity]}</strong>
                           <small>{project.logo.analysis.structure.complexityScore} / 100</small>
                         </div>
                         <div className="analysis-metric">
@@ -789,7 +792,7 @@ export default function App() {
                         </div>
                         <div>
                           <span>로고 방향</span>
-                          <strong>{project.logo.analysis.geometry.orientation}</strong>
+                          <strong>{({horizontal:'가로형',vertical:'세로형',compact:'정방형',balanced:'균형형'})[project.logo.analysis.geometry.orientation]}</strong>
                         </div>
                       </div>
 
@@ -1013,11 +1016,7 @@ export default function App() {
             {exportError && <p className="setup-error" role="alert">{exportError}</p>}
 
             <div className="setup-actions creator-actions step-actions">
-              <div className="action-copy">
-                <span className="action-step">STEP {String(setupStep).padStart(2, '0')} / 05</span>
-                <strong>{setupStep === 1 ? '브랜드의 기본 정보를 입력하세요.' : setupStep === 2 ? `${industryLabel} · 기본 ${selectedCount}개 항목` : setupStep === 3 ? '로고를 업로드하고 권장 규칙을 확인하세요.' : setupStep === 4 ? '컬러와 서체를 설정하세요.' : '최종 사용 규칙을 확인하고 문서를 생성하세요.'}</strong>
-                <span>{pages.length} pages · A4 Landscape · Editable SVG · PDF Export</span>
-              </div>
+              <div className="action-copy"><strong>{setupStep} / 5 단계</strong>{setupStep===5&&<span>기본 {pages.length}페이지 · PDF 및 SVG 저장 가능</span>}</div>
               <div className="step-action-buttons">
                 {setupStep > 1 ? (
                   <button className="button secondary step-back" type="button" onClick={() => setSetupStep((setupStep - 1) as 1 | 2 | 3 | 4 | 5)}>
@@ -1026,7 +1025,7 @@ export default function App() {
                 ) : null}
                 {setupStep < 5 ? (
                   <button className="button primary creator-primary" type="button" onClick={() => setSetupStep((setupStep + 1) as 1 | 2 | 3 | 4 | 5)}>
-                    다음 단계
+                    다음
                     <span aria-hidden="true">→</span>
                   </button>
                 ) : (
@@ -1113,7 +1112,7 @@ export default function App() {
       <p>현재 작업을 유지한 채 브랜드 설정을 다시 확인할 수 있습니다.</p>
       <button className="button primary" onClick={() => { setMode('setup'); window.location.hash = '/create'; }}>브랜드 설정으로 돌아가기</button>
       <button className="button secondary" onClick={() => void saveToBrowser()}>현재 작업 저장</button>
-      <button className="button secondary" onClick={backupProject}>JSON 백업</button>
+      <button className="button secondary" onClick={backupProject}>프로젝트 백업</button>
       <p role="status">{saveStatus === 'saved' ? '저장 완료' : saveStatus === 'error' ? '저장 실패. 다시 시도해 주세요.' : saveStatus === 'saving' ? '저장 중' : ''}</p>
     </main>
   );
