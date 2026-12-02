@@ -435,6 +435,30 @@ try{
  const createWidth=await mp.evaluate(()=>({screen:window.innerWidth,document:document.documentElement.scrollWidth}));
  assert.ok(createWidth.document<=createWidth.screen+3,'Mobile create horizontal overflow '+JSON.stringify(createWidth));
  pass('mobile creation wizard and SVG upload with no horizontal overflow');
+ // V22: creation-to-editor workflow at phone and tablet viewport widths.
+ await mp.getByRole('button',{name:'가이드라인 생성'}).click();
+ await mp.waitForURL('**/#/editor');
+ for(const size of [360,390,430,768,820,1024]){
+   await mp.setViewportSize({width:size,height:900});
+   const dimensions=await mp.evaluate(()=>({screen:innerWidth,page:document.documentElement.scrollWidth}));
+   assert.ok(dimensions.page<=dimensions.screen+3,'V22 editor overflow at '+size+': '+JSON.stringify(dimensions));
+   const targets=await mp.locator('.bramer-editor-exports button').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));
+   assert.ok(targets.every(h=>h>=43),'V22 export buttons must be touch accessible at '+size);
+ }
+ await mp.setViewportSize({width:390,height:844});
+ await mp.locator('.bramer-page-thumb').first().click();
+ await mp.locator('.page-stage').waitFor({state:'visible'});
+ await mp.getByRole('button',{name:'문서 설정',exact:true}).click();
+ await mp.locator('.settings-panel.is-open').waitFor({state:'visible'});
+ assert.ok(await mp.locator('.settings-panel textarea').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16));
+ await mp.getByRole('button',{name:'설정 닫기',exact:true}).click();
+ await mp.getByRole('button',{name:'전체 페이지 (26)',exact:true}).click();
+ await mp.screenshot({path:path.join(output,'v22-editor-mobile.png'),fullPage:true});
+ await mp.setViewportSize({width:820,height:1180});
+ await mp.screenshot({path:path.join(output,'v22-editor-tablet.png'),fullPage:true});
+ await mp.setViewportSize({width:390,height:844});
+ pass('V22 mobile and tablet editor widths, touch targets and settings workflow');
+
  await mp.goto(url+'#/guide',{waitUntil:'domcontentloaded'});
  await mp.getByText('이 업종에서 특히 확인할 규칙').waitFor();
  assert.equal(await mp.locator('.bramer-industry-research-disclaimer').count(),0,'Internal research note must not appear in public guide');
