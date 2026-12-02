@@ -81,24 +81,40 @@ const missing = (text:string)=>`<text x="110" y="1770" fill="#B45A2A" font-size=
 const appPage=(id:string,name:string,subtitle:string,project:BrandProject,markup:string):GuidelinePage=>({id,section:'application',title:name,subtitle,svg:guide(project,name,subtitle,markup)});
 
 const contactInfo=(project:BrandProject)=>project.contact||{personName:'',position:'',phone:'',email:'',website:'',company:'',address:''};
+export function getApplicationOptions(project:BrandProject) {
+  const o=project.applicationOptions;
+  const orientation=o?.cardOrientation==='vertical'?'vertical':'horizontal';
+  const color=['primary','secondary','accent','white','black'].includes(o?.cardColor||'')?o!.cardColor!:'primary';
+  const position=o?.cardLogoPosition==='top-left'?'top-left':'center';
+  return {orientation,color,position,width:orientation==='vertical'?500:900,height:orientation==='vertical'?900:500};
+}
 const cardArtwork=(project:BrandProject,back=false):string=>{
-  const c=contactInfo(project);
-  const dark=hex(project.colors.primary),fg=inkOn(dark);
-  if(!back)return `<rect width="900" height="500" fill="${dark}"/>${logo(project,130,145,640,210,fg)}`;
-  return `<rect width="900" height="500" fill="#FFFFFF"/>
-    ${fittedText(c.personName||'이름 입력 필요',75,105,600,55,'#151515',700)}
-    ${fittedText(c.position||'',75,148,620,27,'#666666')}
-    ${fittedText(c.company||project.englishName||project.name,75,219,620,31,'#1A1A1A',650)}
-    ${fittedText(c.phone||'',75,284,640,27,'#333333')}
-    ${fittedText(c.email||'',75,322,640,26,'#333333')}
-    ${fittedText(c.website||'',75,360,640,26,'#333333')}
-    ${fittedText(c.address||'',75,426,745,22,'#666666')}
-    ${logo(project,690,55,130,50)}
-    <path d="M75 458H825" stroke="#DCDCDC" stroke-width="2"/>`;
+  const c=contactInfo(project),o=getApplicationOptions(project),w=o.width,h=o.height;
+  const vertical=o.orientation==='vertical',margin=75;
+  const bg=o.color==='white'?'#FFFFFF':o.color==='black'?'#111111':hex(project.colors[o.color]);
+  const fg=inkOn(bg);
+  if(!back){
+    const mark=o.position==='top-left'
+      ?logo(project,margin,margin,vertical?240:350,vertical?130:140,fg)
+      :logo(project,margin,h*.30,w-margin*2,h*.40,fg);
+    return `<rect width="${w}" height="${h}" fill="${bg}"/>${mark}`;
+  }
+  const mark=vertical?logo(project,75,75,170,70):logo(project,690,75,135,65);
+  const textWidth=vertical?w-margin*2:595;
+  const y=vertical?260:120;
+  const fields=[c.phone,c.email,c.website,c.address].filter(v=>v?.trim());
+  const info=fields.map((value,i)=>fittedText(value,margin,y+(vertical?205:133)+i*(vertical?47:37),w-margin*2,vertical?25:25,'#333333')).join('');
+  return `<rect width="${w}" height="${h}" fill="#FFFFFF"/>
+    ${mark}
+    ${fittedText(c.personName||'이름 입력 필요',margin,y,textWidth,vertical?45:52,'#151515',700)}
+    ${fittedText(c.position||'',margin,y+43,textWidth,26,'#555555')}
+    ${fittedText(c.company||project.englishName||project.name,margin,y+(vertical?130:85),w-margin*2,vertical?27:29,'#222222',650)}
+    ${info}
+    <path d="M${margin} ${h-75}H${w-margin}" stroke="#DCDCDC" stroke-width="2"/>`;
 };
-const baseCard=(project:BrandProject,reverse=false):string=>cardArtwork(project,reverse);
 export function generateBusinessCardSvg(project:BrandProject,reverse=false):string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="90mm" height="50mm" viewBox="0 0 900 500">${cardArtwork(project,reverse)}</svg>`;
+  const o=getApplicationOptions(project);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${o.width/10}mm" height="${o.height/10}mm" viewBox="0 0 ${o.width} ${o.height}">${cardArtwork(project,reverse)}</svg>`;
 }
 
 export function generateStickerSvg(project:BrandProject,shape:'circle'|'square'):string {
@@ -117,7 +133,7 @@ export function generateLetterheadSvg(project:BrandProject):string {
  ${fittedText(c.company||project.name,165,2640,850,32,'#242424',650)}
  ${fittedText(c.address||'',165,2695,1750,26,'#555555')}
  ${fittedText([c.phone,c.email,c.website].filter(Boolean).join(' · '),165,2750,1760,25,'#555555')}
- <text x="1935" y="2840" text-anchor="end" font-family="Arial,sans-serif" font-size="20" fill="#999999">BRAND LETTERHEAD · A4</text>
+
  </svg>`;
 }
 export function generateEnvelopeSvg(project:BrandProject,size:'small'|'large'):string {
@@ -125,13 +141,13 @@ export function generateEnvelopeSvg(project:BrandProject,size:'small'|'large'):s
  const c=contactInfo(project),p=hex(project.colors.primary);
  const flap=small?160:235,origin=flap+(small?110:150),top=small?150:205;
  const markW=small?545:745,markH=small?150:215;
- const textWidth=w-origin-150,base=small?top+220:top+320;
+ const textWidth=small?Math.min(1250,w-origin-150):Math.min(1700,w-origin-150),base=small?top+220:top+320;
  const postalBox=small?52:72,boxGap=small?10:14;
  const postalX=w-5*(postalBox+boxGap)-120,postalY=h-(small?170:280);
  const boxes=Array.from({length:5},(_,i)=>`<rect x="${postalX+i*(postalBox+boxGap)}" y="${postalY}" width="${postalBox}" height="${postalBox}" rx="1" fill="none" stroke="#8B8B8B" stroke-width="2"/>`).join('');
  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w/10}mm" height="${h/10}mm" viewBox="0 0 ${w} ${h}">
  <rect width="${w}" height="${h}" fill="#FFFFFF"/>
- <path d="M${flap} 0V${h}L30 ${h-45}Q0 ${h-60} 0 ${h-135}V135Q0 55 40 40Z" fill="${p}"/>
+ <rect width="${flap}" height="${h}" fill="${p}"/>
  <path d="M${flap} 0V${h}" stroke="#C8C8C8" stroke-width="3"/>
  ${logo(project,origin,top,markW,markH)}
  ${fittedText(c.company||project.englishName||project.name,origin,base,textWidth,small?31:40,'#171717',650)}
@@ -153,28 +169,28 @@ const dimensionV=(x:number,y:number,h:number,labelText:string):string=>`<path d=
 
 export function generateApplicationPages(project:BrandProject):GuidelinePage[] {
  const c=contactInfo(project),p=hex(project.colors.primary),fg=inkOn(p);
+ const card=getApplicationOptions(project);
  const front=generateBusinessCardSvg(project),back=generateBusinessCardSvg(project,true);
  const stationery=generateLetterheadSvg(project);
  const smallEnvelope=generateEnvelopeSvg(project,'small'),largeEnvelope=generateEnvelopeSvg(project,'large');
  return [
- appPage('v2-14-business-card','Business Card','90 × 50 mm · front and back',project,
-  `${embedApplication(front,185,485,1195,664)}
-   ${embedApplication(back,1530,485,1195,664)}
-   <rect x="185" y="485" width="1195" height="664" fill="none" stroke="#D0D0D0" stroke-width="2.5"/>
-   <rect x="1530" y="485" width="1195" height="664" fill="none" stroke="#D0D0D0" stroke-width="2.5"/>
-   ${dimensionH(185,1188,1195,'90 mm')}
-   ${dimensionV(1415,485,664,'50 mm')}
-   ${dimensionH(1530,1188,1195,'90 mm')}
-   ${dimensionV(2760,485,664,'50 mm')}
-   ${fittedText('FRONT · PRIMARY LOGO',185,1330,1200,36,'#444444',600)}
-   ${fittedText('BACK · CONTACT DETAILS',1530,1330,1150,36,'#444444',600)}
-   ${fittedText(c.personName||'이름 입력 필요',185,1440,1150,36,'#171717',650)}
-   ${fittedText(c.position||'',185,1500,1150,30,'#555555')}
-   ${fittedText(c.phone||'',1530,1440,1150,31,'#171717')}
-   ${fittedText(c.email||'',1530,1500,1150,31,'#171717')}
-   ${note('인쇄 규격 90 × 50 mm · 안전 여백 7 mm 이상 · 출력 전 도련 및 서체 검수 필요',1760)}`),
- appPage('v2-15-logo-sticker','Logo Sticker','원형 / 사각형',project,
-   `<circle cx="830" cy="940" r="400" fill="${p}"/>${logo(project,520,810,620,260,fg)}<rect x="1610" y="540" width="800" height="800" fill="${p}"/>${logo(project,1700,810,620,260,fg)}<text x="630" y="1450" fill="#777" font-size="30">ROUND · 50mm</text><text x="1790" y="1450" fill="#777" font-size="30">SQUARE · 50mm</text>${note('스티커 SVG는 예시 규격입니다. 인쇄 전 도무송선 및 도련을 별도로 확인하세요.')}`),
+ appPage('v2-14-business-card','Business Card',`${card.width/10} × ${card.height/10} mm · front and back`,project,
+  `${[front,back].map((asset,i)=>{
+    const scale=Math.min(1150/card.width,1080/card.height),w=card.width*scale,h=card.height*scale;
+    const x=(i===0?795:2175)-w/2,y=365+(1080-h)/2;
+    return `${embedApplication(asset,x,y,w,h)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#D0D0D0" stroke-width="2.5"/>
+    ${dimensionH(x,y+h+42,w,card.width/10+' mm')}
+    ${dimensionV(x+w+32,y,h,card.height/10+' mm')}
+    ${fittedText(i===0?'FRONT · BRAND MARK':'BACK · CONTACT DETAILS',i===0?235:1615,1610,1120,36,'#444444',600)}`;
+   }).join('')}
+   ${note(`인쇄 규격 ${card.width/10} × ${card.height/10} mm · 안전 여백 7.5 mm · 도련 및 서체 별도 검수`,1760)}`),
+ appPage('v2-15-logo-sticker','Logo Sticker','원형 / 사각형 · 50 mm',project,
+   `${embedApplication(generateStickerSvg(project,'circle'),430,540,800,800)}
+   ${embedApplication(generateStickerSvg(project,'square'),1610,540,800,800)}
+   <circle cx="830" cy="940" r="394" fill="none" stroke="#CCCCCC" stroke-width="2"/>
+   <rect x="1610" y="540" width="800" height="800" fill="none" stroke="#CCCCCC" stroke-width="2"/>
+   <text x="630" y="1450" fill="#555" font-size="30">ROUND · 50mm</text><text x="1790" y="1450" fill="#555" font-size="30">SQUARE · 50mm</text>${note('스티커 SVG는 완성 크기 예시입니다. 인쇄 전 도무송선 및 도련을 별도로 확인하세요.')}`),
  appPage('v2-16-letterhead','Letterhead','A4 210 × 297 mm',project,
   `${fittedText('A4 LETTERHEAD',220,430,680,54,'#171717',700)}
    ${fittedText('Portrait stationery',220,495,700,30,'#777777')}
