@@ -1,5 +1,6 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
+import { documentHeader, documentFooter } from './documentChrome';
 import { visibleLogoBox, fitLogoFrame, clearSpaceLayout, minimumSizeLayout, placeMeasuredLogo, type LogoFitMode } from './logoLayout';
 import { safeHex, hexRgb, contrastRatio, inkOn as contrast, inkOn as surfaceInk, secondaryInk as surfaceMutedInk, surfaceLine, safeLogoColor, editorialInk } from './colorContrast';
 
@@ -106,17 +107,12 @@ function logo(asset: LogoAsset | null, x: number, y: number, width: number, heig
 }
 
 
-function footer(project: BrandProject, section: string, inverted = false): string {
-  const color = inverted ? 'rgba(255,255,255,.72)' : MUTED;
-  const line = inverted ? 'rgba(255,255,255,.28)' : LINE;
-  const logoColor = inverted ? WHITE : safeLogoColor(WHITE, project.colors.primary);
-  return `<line x1="105" y1="1895" x2="2865" y2="1895" stroke="${line}" stroke-width="2"/>${logo(project.logo, 105, 1930, 150, 55, logoColor)}<text x="1485" y="1970" fill="${color}" font-size="22" text-anchor="middle">${esc(section)}</text><text x="2865" y="1970" fill="${color}" font-size="22" text-anchor="end">Brand Guidelines</text>`;
+function footer(project: BrandProject, section: string, background = WHITE): string {
+  return documentFooter(project, section, background);
 }
 
 function pageHeader(project: BrandProject, title: string, subtitle: string): string {
-  const primary = safeHex(project.colors.primary);
-  const ink = editorialInk(primary, WHITE, BLACK);
-  return `<text x="105" y="137" fill="${ink}" font-size="84" font-weight="700">${esc(title)}</text><text x="1035" y="137" fill="#555555" font-size="35" font-weight="500">${esc(subtitle)}</text><line x1="105" y1="209" x2="2865" y2="209" stroke="${primary}" stroke-width="3"/>`;
+  return documentHeader(project,title,subtitle,BLACK);
 }
 
 function commonPage(project: BrandProject, title: string, subtitle: string, description: string, content: string): string {
@@ -129,7 +125,7 @@ function sectionCover(project: BrandProject, section: string, number: string, it
   const bg = accent;
   const fg = contrast(bg);
   const itemMarkup = items.map((item, index) => `<text x="2145" y="${250 + index * 72}" fill="${fg}" font-size="48" font-weight="500">${esc(item)}</text>`).join('');
-  return `${openSvg(project, bg)}<text x="105" y="1770" fill="${fg}" font-size="225" font-weight="700">${esc(section)}</text><text x="1900" y="310" fill="${fg}" opacity=".30" font-size="205" font-weight="700">${number}</text>${itemMarkup}${footer(project, section, true)}</svg>`;
+  return `${openSvg(project, bg)}<text x="105" y="1770" fill="${fg}" font-size="225" font-weight="700">${esc(section)}</text><text x="1900" y="310" fill="${fg}" opacity=".30" font-size="205" font-weight="700">${number}</text>${itemMarkup}${footer(project, section, bg)}</svg>`;
 }
 
 function label(text: string, x: number, y: number, fill = MUTED): string {
@@ -263,7 +259,7 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
     const itemMarkup = items.map((item, index) =>
       `<text x="2110" y="${390 + index * 72}" fill="${sectionMuted}" font-size="34" font-weight="500">${esc(String(index + 1).padStart(2, '0'))}</text><text x="2240" y="${390 + index * 72}" fill="${sectionFg}" font-size="34">${esc(item)}</text>`
     ).join('');
-    return `${openSvg(project, sectionBg)}<text x="105" y="210" fill="${sectionMuted}" font-size="26" font-weight="600">${number} · BRAND IDENTITY SYSTEM</text><text x="105" y="1750" fill="${sectionFg}" font-size="250" font-weight="700">${esc(section)}</text><line x1="2040" y1="300" x2="2865" y2="300" stroke="${sectionRule}" stroke-width="3"/>${itemMarkup}${footer(project, section, true)}</svg>`;
+    return `${openSvg(project, sectionBg)}<text x="105" y="210" fill="${sectionMuted}" font-size="26" font-weight="600">${number} · BRAND IDENTITY SYSTEM</text><text x="105" y="1750" fill="${sectionFg}" font-size="250" font-weight="700">${esc(section)}</text><line x1="2040" y1="300" x2="2865" y2="300" stroke="${sectionRule}" stroke-width="3"/>${itemMarkup}${footer(project, section, sectionBg)}</svg>`;
   };
 
   // 01 Cover
