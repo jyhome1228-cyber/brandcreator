@@ -252,12 +252,27 @@ try{
     }
     assert.ok(card.includes('fill="#202020"'));
   });
-  run('중간 명도의 어두운 브랜드 컬러에서도 검은 로고를 선택하지 않음',()=>{
+  run('중간 명도의 브랜드 컬러도 모든 페이지와 응용물에서 동일한 대비 규칙 적용',()=>{
+    const {inkOn,contrastRatio}=loadTs('src/guideline-system/colorContrast.ts');
     const p=fixture('wide');p.colors.primary='#777777';
+    const ink=inkOn(p.colors.primary);
+    assert.ok(contrastRatio(p.colors.primary,ink)>=4.5);
     const card=generateBusinessCardSvg(p),sticker=generateStickerSvg(p,'square');
     for(const svg of [card,sticker]){
-      assert.ok(svg.includes('0 0 0 0 1'), 'Dark gray branded surface must use a white mark');
-      assert.ok(svg.includes('filter="url(#'), 'White mark must not remain the original dark artwork');
+      assert.ok(svg.includes(ink==='#FFFFFF'?'0 0 0 0 1':'0 0 0 0 0'));
+      assert.ok(svg.includes('filter="url(#'));
+    }
+    const cover=generateV2Pages(p).find(x=>x.id==='01-cover').svg;
+    assert.ok(cover.includes('fill="'+ink+'" font-size="260"'));
+  });
+  run('공통 대비 엔진: 밝기 전역 및 포인트 컬러 검증',()=>{
+    const {inkOn,secondaryInk,contrastRatio,editorialInk}=loadTs('src/guideline-system/colorContrast.ts');
+    const colors=['#CEFA58','#F4D447','#E8D8BD','#FFFFFF','#244BE8','#041E42','#171717','#777777','#FF0000','#00FF00','#0000FF'];
+    for(let r=0;r<=255;r+=17)for(let g=0;g<=255;g+=17)for(let b=0;b<=255;b+=17)colors.push('#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join(''));
+    for(const bg of colors){
+      assert.ok(contrastRatio(bg,inkOn(bg))>=4.5-1e-9,'Foreground contrast '+bg);
+      assert.ok(contrastRatio(bg,secondaryInk(bg))>=4.5-1e-9,'Secondary contrast '+bg);
+      assert.ok(contrastRatio('#FFFFFF',editorialInk(bg))>=4.5-1e-9,'Editorial contrast '+bg);
     }
   });
   run('밝은 브랜드 배경은 어두운 로고로 전환하고 어두운 배경에서 강제하지 않음',()=>{
