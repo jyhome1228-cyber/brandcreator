@@ -310,7 +310,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
             </div>
           </div>
           <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("무료로 사용하기","Start for free")}</button>
-          <p className="bramer-start-note">{tr("회원가입 없이 바로 시작","No sign-up required")}</p>
+          <p className="bramer-start-note">{tr("회원가입 없이 바로 시작","No sign-up required")}</p><p className="bramer-desktop-notice">{tr("가이드라인 제작은 PC 웹 브라우저 사용을 권장합니다.","For creating guidelines, we recommend a desktop browser.")}</p>
           <button type="button" className="bramer-hero-tech-link" onClick={onManifesto}>{tr("제작 원리 살펴보기","How BRAMER works")}</button>
         </div>
       </section>
