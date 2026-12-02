@@ -79,20 +79,11 @@ function safeLogoColor(background: string, proposed: string): string {
  * with white typography, while only genuinely light surfaces use black.
  */
 function surfaceInk(hex: string): string {
-  const [r, g, b] = hexRgb(hex);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const saturation = max === 0 ? 0 : (max - min) / max;
-  const luminance = relativeLuminance(hex);
-
-  const isNearWhite = luminance >= 0.72 && saturation <= 0.22;
-  const isVeryLightColor = luminance >= 0.82;
-
-  return isNearWhite || isVeryLightColor ? BLACK : WHITE;
+  return contrastRatio(hex, BLACK) >= contrastRatio(hex, WHITE) ? BLACK : WHITE;
 }
 
 function surfaceMutedInk(hex: string): string {
-  return surfaceInk(hex) === WHITE ? 'rgba(255,255,255,.72)' : MUTED;
+  return surfaceInk(hex) === WHITE ? WHITE : BLACK;
 }
 
 function surfaceLine(hex: string): string {
@@ -206,7 +197,8 @@ function footer(project: BrandProject, section: string, inverted = false): strin
 
 function pageHeader(project: BrandProject, title: string, subtitle: string): string {
   const primary = safeHex(project.colors.primary);
-  return `<text x="105" y="137" fill="${primary}" font-size="84" font-weight="700">${esc(title)}</text><text x="1035" y="137" fill="${primary}" font-size="35" font-weight="500">${esc(subtitle)}</text><line x1="105" y1="209" x2="2865" y2="209" stroke="${primary}" stroke-width="3"/>`;
+  const ink = contrastRatio(primary, WHITE) >= 4.5 ? primary : BLACK;
+  return `<text x="105" y="137" fill="${ink}" font-size="84" font-weight="700">${esc(title)}</text><text x="1035" y="137" fill="#555555" font-size="35" font-weight="500">${esc(subtitle)}</text><line x1="105" y1="209" x2="2865" y2="209" stroke="${primary}" stroke-width="3"/>`;
 }
 
 function commonPage(project: BrandProject, title: string, subtitle: string, description: string, content: string): string {
@@ -260,7 +252,7 @@ function typographySample(project: BrandProject, font: string, x: number, y: num
 export function constructionGridArtwork(project:BrandProject,x:number,y:number,w:number,h:number,mode:'construction'|'proportion'='construction'):string {
  const visible=project.logo?visibleLogoBox(project.logo):null;
  const ratio=visible?visible.width/visible.height:1;
- const paddingX=w*.08,paddingY=h*.17;
+ const paddingX=w*.19,paddingY=h*.23;
  const availableW=w-2*paddingX,availableH=h-2*paddingY;
  const logoW=Math.min(availableW,availableH*ratio);
  const logoH=logoW/ratio;
