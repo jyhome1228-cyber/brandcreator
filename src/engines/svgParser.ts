@@ -1,3 +1,4 @@
+import { scopeSvg } from '../guideline-system/svgScope';
 import type {
   LogoAnalysis,
   LogoAsset,
@@ -80,7 +81,7 @@ function resolveViewBox(svg: SVGSVGElement): SvgViewBox {
 function sanitizeStyleText(value: string): string {
   return value
     .replace(/@import[^;]+;?/gi, '')
-    .replace(/url\(\s*(['"]?)(?!#)[^)]*\1\s*\)/gi, 'none')
+    .replace(/url\(\s*([^)]*)\)/gi, (all,raw:string) => /^#[^\s"'()]+$/.test(raw.trim().replace(/^(['"])(.*)\1$/, '$2')) ? all : 'none')
     .replace(/javascript\s*:/gi, '');
 }
 
@@ -121,15 +122,16 @@ function detectColors(svg: SVGSVGElement): string[] {
     addColor(colors, node.getAttribute('fill'));
     addColor(colors, node.getAttribute('stroke'));
 
+    if(node.localName==='stop') addColor(colors,node.getAttribute('stop-color'));
     const style = node.getAttribute('style') ?? '';
-    for (const match of style.matchAll(/(?:fill|stroke)\s*:\s*([^;]+)/gi)) {
+    for (const match of style.matchAll(/(?:fill|stroke|stop-color)\s*:\s*([^;]+)/gi)) {
       addColor(colors, match[1]);
     }
   });
 
   svg.querySelectorAll('style').forEach((styleNode) => {
     const css = styleNode.textContent ?? '';
-    for (const match of css.matchAll(/(?:fill|stroke)\s*:\s*([^;}]+)/gi)) {
+    for (const match of css.matchAll(/(?:fill|stroke|stop-color)\s*:\s*([^;}]+)/gi)) {
       addColor(colors, match[1]);
     }
   });
@@ -151,12 +153,12 @@ function detectColorUsage(svg: SVGSVGElement): LogoAnalysis['color'] {
     count(node.getAttribute('fill'));
     count(node.getAttribute('stroke'));
     const style = node.getAttribute('style') ?? '';
-    for (const match of style.matchAll(/(?:fill|stroke)\s*:\s*([^;]+)/gi)) count(match[1]);
+    for (const match of style.matchAll(/(?:fill|stroke|stop-color)\s*:\s*([^;]+)/gi)) count(match[1]);
   });
 
   svg.querySelectorAll('style').forEach((styleNode) => {
     const css = styleNode.textContent ?? '';
-    for (const match of css.matchAll(/(?:fill|stroke)\s*:\s*([^;}]+)/gi)) count(match[1]);
+    for (const match of css.matchAll(/(?:fill|stroke|stop-color)\s*:\s*([^;}]+)/gi)) count(match[1]);
   });
 
   const total = [...occurrences.values()].reduce((sum, value) => sum + value, 0);
@@ -198,8 +200,8 @@ function measureVisualGeometry(
   }
 
   const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;left:-100000px;top:-100000px;width:1000px;height:1000px;visibility:hidden;pointer-events:none;';
-  host.innerHTML = serializedSvg;
+  host.style.cssText = 'position:fixed;left:-100000px;top:-100000px;width:1000px;height:1000px;opacity:0;pointer-events:none;';
+  host.innerHTML = scopeSvg(serializedSvg,'bramer-analysis');
   document.body.appendChild(host);
 
   try {
@@ -425,6 +427,7 @@ export function parseLogoSvg(raw: string, fileName = 'logo.svg'): LogoAsset {
   // Preserve root presentation attributes when the artwork is nested into a
   // guideline SVG. Geometry attributes belong to the generated viewport instead.
   const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  if(svg.id) wrapper.setAttribute('id',svg.id);
   const inherited = /^(?:fill|stroke|color|opacity|style|class|font(?:-.+)?|text-anchor|letter-spacing|word-spacing|visibility|paint-order|clip-path|mask|filter|transform|shape-rendering|text-rendering)(?:-.+)?$/i;
   for (const attribute of Array.from(svg.attributes)) {
     if (inherited.test(attribute.name)) wrapper.setAttribute(attribute.name,attribute.value);
