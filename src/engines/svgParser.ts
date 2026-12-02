@@ -8,6 +8,9 @@ import type {
 } from '../types/guideline';
 
 const ignoredColors = new Set(['none', 'transparent', 'currentcolor', 'inherit']);
+const graphicsSelector = 'path,rect,circle,ellipse,line,polyline,polygon,text,use,image';
+const definitionSelector = 'defs,clipPath,mask,pattern,marker,symbol';
+const artworkElements = (svg: Element) => Array.from(svg.querySelectorAll(graphicsSelector)).filter(node => !node.closest(definitionSelector));
 
 function parseLength(value: string | null): number | null {
   if (!value) return null;
@@ -22,7 +25,7 @@ function normalizeColor(value: string): string | null {
   const color = value.trim().toLowerCase();
   if (ignoredColors.has(color) || color.startsWith('url(') || color.startsWith('var(')) return null;
 
-  const short = color.match(/^#([0-9a-f]{3})$/i);
+  const short = color.match(/^#([0-9a-f]{3})(?:[0-9a-f])?$/i);
   if (short) {
     const [r, g, b] = short[1].split('');
     return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
@@ -37,6 +40,25 @@ function normalizeColor(value: string): string | null {
     return `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
   }
 
+  // Resolve named colors, percentages and HSL through the browser's CSS color parser.
+  // Canvas reads the normalized CSS color without inserting untrusted markup.
+  if (typeof document !== 'undefined') {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#010203';
+      ctx.fillStyle = color;
+      const first = ctx.fillStyle;
+      ctx.fillStyle = '#040506';
+      ctx.fillStyle = color;
+      const second = ctx.fillStyle;
+      if (first === second) {
+        const resolved = first.match(/^#([0-9a-f]{6})$/i);
+        if (resolved) return '#' + resolved[1].toUpperCase();
+        const rgba = first.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/i);
+        if (rgba) return '#' + rgba.slice(1,4).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join('').toUpperCase();
+      }
+    }
+  }
   return null;
 }
 
@@ -58,12 +80,12 @@ function resolveViewBox(svg: SVGSVGElement): SvgViewBox {
 function sanitizeStyleText(value: string): string {
   return value
     .replace(/@import[^;]+;?/gi, '')
-    .replace(/url\(\s*(['"]?)https?:[^)]+\1\s*\)/gi, 'none')
+    .replace(/url\(\s*(['"]?)(?!#)[^)]*\1\s*\)/gi, 'none')
     .replace(/javascript\s*:/gi, '');
 }
 
 function sanitize(svg: SVGSVGElement): void {
-  svg.querySelectorAll('script, foreignObject, iframe, object, embed').forEach((node) => node.remove());
+  svg.querySelectorAll('script, foreignObject, iframe, object, embed, animate, animateMotion, animateTransform, set').forEach((node) => node.remove());
 
   svg.querySelectorAll('style').forEach((node) => {
     node.textContent = sanitizeStyleText(node.textContent ?? '');
@@ -75,11 +97,11 @@ function sanitize(svg: SVGSVGElement): void {
       const name = attribute.name.toLowerCase();
       const value = attribute.value.trim().toLowerCase();
       if (name.startsWith('on')) node.removeAttribute(attribute.name);
-      if ((name === 'href' || name.endsWith(':href')) && (value.startsWith('javascript:') || value.startsWith('http:') || value.startsWith('https:'))) {
+      if ((name === 'href' || name.endsWith(':href')) && !value.startsWith('#') && !(node.localName === 'image' && /^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(value))) {
         node.removeAttribute(attribute.name);
       }
-      if (name === 'style' && /(?:javascript\s*:|url\(\s*['"]?https?:)/i.test(attribute.value)) {
-        node.setAttribute('style', sanitizeStyleText(attribute.value));
+      if (name === 'style' || /url\(/i.test(attribute.value)) {
+        node.setAttribute(attribute.name, sanitizeStyleText(attribute.value));
       }
     });
   });
@@ -185,9 +207,17 @@ function measureVisualGeometry(
     if (!mounted) return { bounds: viewBox, smallDetailRatio: 0 };
 
     const graphics = Array.from(
-      mounted.querySelectorAll<SVGGraphicsElement>('path,rect,circle,ellipse,line,polyline,polygon,text,use'),
-    ).filter((element) => !element.closest('defs,clipPath,mask,pattern,marker,symbol') &&
-      element.getAttribute('display') !== 'none' && element.getAttribute('visibility') !== 'hidden');
+      mounted.querySelectorAll<SVGGraphicsElement>(graphicsSelector),
+    ).filter((element) => {
+      if (element.closest(definitionSelector)) return false;
+      const style = getComputedStyle(element);
+      if (style.visibility === 'hidden' || style.visibility === 'collapse') return false;
+      for (let node: Element | null = element; node && node !== host; node = node.parentElement) {
+        const computed = getComputedStyle(node);
+        if (computed.display === 'none' || Number(computed.opacity) === 0) return false;
+      }
+      return true;
+    });
     // getCTM includes the root SVG viewBox-to-viewport scaling. Convert every
     // measured point back into root viewBox coordinates before using it for
     // aspect ratio, clear-space and canvas occupancy recommendations.
@@ -203,16 +233,22 @@ function measureVisualGeometry(
     graphics.forEach((element) => {
       try {
         const box = element.getBBox();
-        if (!box.width && !box.height) return;
+        const style = getComputedStyle(element);
+        // Browser getBBox() commonly excludes stroke extents. Approximate those
+        // extents in local coordinates before applying the element transform.
+        const stroke = style.stroke !== 'none' && Number(style.strokeOpacity) !== 0
+          ? Math.max(0, parseFloat(style.strokeWidth) || 0) / 2 : 0;
+        const local = {x:box.x-stroke,y:box.y-stroke,width:box.width+2*stroke,height:box.height+2*stroke};
+        if (local.width <= 0 || local.height <= 0) return;
         const elementCTM = element.getCTM();
         if (!elementCTM) return;
         const matrix = rootInverse ? rootInverse.multiply(elementCTM) : elementCTM;
 
         const points = [
-          transformPoint(box.x, box.y, matrix),
-          transformPoint(box.x + box.width, box.y, matrix),
-          transformPoint(box.x, box.y + box.height, matrix),
-          transformPoint(box.x + box.width, box.y + box.height, matrix),
+          transformPoint(local.x, local.y, matrix),
+          transformPoint(local.x + local.width, local.y, matrix),
+          transformPoint(local.x, local.y + local.height, matrix),
+          transformPoint(local.x + local.width, local.y + local.height, matrix),
         ];
 
         const xs = points.map((point) => point.x);
@@ -237,7 +273,7 @@ function measureVisualGeometry(
     }
 
     const bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-    const visualArea = Math.max(1, bounds.width * bounds.height);
+    const visualArea = Math.max(Number.MIN_VALUE, bounds.width * bounds.height);
     const smallDetails = areas.filter((area) => area / visualArea < 0.0125).length;
 
     return {
@@ -283,10 +319,12 @@ function analyzeSvg(svg: SVGSVGElement, serializedSvg: string, viewBox: SvgViewB
   const visualAspectRatio = visual.bounds.height > 0 ? visual.bounds.width / visual.bounds.height : viewBox.width / viewBox.height;
   const orientation = classifyOrientation(visualAspectRatio);
 
-  const pathCount = svg.querySelectorAll('path').length;
-  const groupCount = svg.querySelectorAll('g').length;
-  const elementCount = svg.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,text,use').length;
-  const commandCount = Array.from(svg.querySelectorAll('path')).reduce((sum, path) => {
+  const artwork = artworkElements(svg);
+  const paths = artwork.filter(node=>node.localName==='path');
+  const pathCount = paths.length;
+  const groupCount = Array.from(svg.querySelectorAll('g')).filter(node=>!node.closest(definitionSelector)).length;
+  const elementCount = artwork.length;
+  const commandCount = paths.reduce((sum, path) => {
     const commands = path.getAttribute('d')?.match(/[a-df-z]/gi)?.length ?? 0;
     return sum + commands;
   }, 0);
@@ -332,7 +370,7 @@ function analyzeSvg(svg: SVGSVGElement, serializedSvg: string, viewBox: SvgViewB
 
   const minimumPrintMm = Math.max(6, Math.min(24, Math.round(minimumDigitalPx / 4)));
 
-  const canvasArea = Math.max(1, viewBox.width * viewBox.height);
+  const canvasArea = Math.max(Number.MIN_VALUE, viewBox.width * viewBox.height);
   const visualArea = Math.max(0, visual.bounds.width * visual.bounds.height);
   const canvasOccupancy = Math.max(0, Math.min(1, visualArea / canvasArea));
 
@@ -384,7 +422,15 @@ export function parseLogoSvg(raw: string, fileName = 'logo.svg'): LogoAsset {
   svg.setAttribute('viewBox', [viewBox.x, viewBox.y, viewBox.width, viewBox.height].join(' '));
   if (!svg.querySelector('path,rect,circle,ellipse,line,polyline,polygon,text,use,image')) throw new Error('SVG에 표시할 로고 요소가 없습니다.');
   const serializer = new XMLSerializer();
-  const inner = [...svg.childNodes].map((node) => serializer.serializeToString(node)).join('');
+  // Preserve root presentation attributes when the artwork is nested into a
+  // guideline SVG. Geometry attributes belong to the generated viewport instead.
+  const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const inherited = /^(?:fill|stroke|color|opacity|style|class|font(?:-.+)?|text-anchor|letter-spacing|word-spacing|visibility|paint-order|clip-path|mask|filter|transform|shape-rendering|text-rendering)(?:-.+)?$/i;
+  for (const attribute of Array.from(svg.attributes)) {
+    if (inherited.test(attribute.name)) wrapper.setAttribute(attribute.name,attribute.value);
+  }
+  for (const child of Array.from(svg.childNodes)) wrapper.appendChild(child.cloneNode(true));
+  const inner = serializer.serializeToString(wrapper);
   const serializedSvg = serializer.serializeToString(svg);
   const colors = detectColors(svg);
   const analysis = analyzeSvg(svg, serializedSvg, viewBox);
