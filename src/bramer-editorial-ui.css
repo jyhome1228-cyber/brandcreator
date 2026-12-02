@@ -252,3 +252,35 @@
 .bramer-create-shell .step-actions .step-back:hover:not(:disabled){background:#f3f3f3;border-color:#999}
 .bramer-create-shell .step-actions .creator-primary:hover:not(:disabled){background:#353535;border-color:#353535}
 @media screen and (max-width:760px){.bramer-create-shell .step-actions .step-action-buttons{max-width:100%;flex-wrap:wrap}.bramer-create-shell .step-actions .step-action-buttons .button{min-height:44px}}
+
+/* Editor shell: align header, document summary and gallery to the same workspace. */
+@media screen {
+ .editor-mode .editor-topbar{background:#fff!important;border-bottom:1px solid #e5e5e5;position:sticky!important;top:0;z-index:100}
+ .editor-mode .editor-header-inner{width:100%!important;max-width:none!important;padding:10px 24px!important;margin:0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important}
+ .editor-mode .editor-product-brand{flex:0 1 230px;min-width:110px!important}
+ .editor-mode .editor-product-brand>div{display:flex;flex-direction:column;gap:5px}
+ .editor-mode .editor-product-brand .project-name{font-size:11px!important;color:#555!important}
+ .editor-mode .bramer-editor-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:16px!important;flex:1 1 auto}
+ .editor-mode .bramer-editor-tools,.editor-mode .bramer-editor-exports{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ .editor-mode .bramer-editor-exports{padding-left:16px;border-left:1px solid #ddd}
+ .editor-mode .bramer-editor-actions .button{height:36px;min-height:36px!important;font-size:12px!important;padding:0 11px!important;border-radius:6px!important;white-space:nowrap}
+ .editor-mode .bramer-editor-overview{box-sizing:border-box;width:100%!important;max-width:none!important;padding:18px 24px!important;margin:0!important}
+ .editor-mode .bramer-editor-overview h1{font-size:22px!important;margin:4px 0 0!important}
+ .editor-mode .preview-area .bramer-page-view-switch,.editor-mode .bramer-page-gallery{max-width:1440px}
+ .editor-mode .bramer-page-gallery{margin-top:18px!important}
+ .editor-mode .bramer-page-gallery-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:20px 16px}
+ .editor-mode .bramer-page-thumb[aria-current="page"] .bramer-page-thumb-paper{outline:2px solid #222!important;outline-offset:2px}
+ .editor-mode .bramer-page-thumb-paper{border-radius:2px!important}
+}
+@media screen and (max-width:1100px){
+ .editor-mode .editor-header-inner{flex-wrap:wrap}
+ .editor-mode .bramer-editor-actions{flex:1 1 100%;justify-content:flex-start!important}
+}
+@media screen and (max-width:760px){
+ .editor-mode .editor-topbar{position:relative!important}
+ .editor-mode .editor-header-inner,.editor-mode .bramer-editor-overview{padding:12px 16px!important}
+ .editor-mode .bramer-editor-actions{gap:8px!important;flex-wrap:wrap}
+ .editor-mode .bramer-editor-tools{width:100%}
+ .editor-mode .bramer-editor-exports{padding-left:0;border-left:0}
+ .editor-mode .bramer-page-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 10px}
+}
