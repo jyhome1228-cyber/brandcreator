@@ -152,6 +152,7 @@ function detectColorUsage(svg: SVGSVGElement): LogoAnalysis['color'] {
   nodes.forEach((node) => {
     count(node.getAttribute('fill'));
     count(node.getAttribute('stroke'));
+    if(node.localName==='stop') count(node.getAttribute('stop-color'));
     const style = node.getAttribute('style') ?? '';
     for (const match of style.matchAll(/(?:fill|stroke|stop-color)\s*:\s*([^;]+)/gi)) count(match[1]);
   });
