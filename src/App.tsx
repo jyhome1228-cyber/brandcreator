@@ -851,7 +851,7 @@ export default function App() {
                           </div>
                         </div>
                         <div className="recommendation-reasons">
-                          {project.logo.analysis.recommendation.rationale.map((reason) => <span key={reason}>{reason}</span>)}
+                          {project.logo.analysis.recommendation.rationale.map((reason) => <span key={reason}>{({'Base clear space 0.25X':'기본 보호 공간 0.25X','High structural complexity +0.05X':'높은 구조 복잡도 +0.05X','Very high structural complexity +0.10X':'매우 높은 구조 복잡도 +0.10X','Compact proportion +0.05X':'정방형 비율 +0.05X','Fine detail density +0.05X':'세부 요소 밀도 +0.05X'} as Record<string,string>)[reason]||reason}</span>)}
                         </div>
                       </div>
                     </div>
@@ -915,7 +915,7 @@ export default function App() {
                               <input
                                 value={project.colors[key]}
                                 onChange={(e) => setProject((previous) => ({ ...previous, colors: { ...previous.colors, [key]: e.target.value } }))}
-                                aria-label={`${key} color hex`}
+                                aria-label={`${({primary:'메인',secondary:'서브',accent:'포인트'})[key]} 컬러 HEX 값`}
                               />
                             </div>
                           </label>
@@ -1042,8 +1042,8 @@ export default function App() {
             <div className="preview-sticky">
               <div className="preview-panel-heading">
                 <div>
-                  <span className="metadata-label">LIVE PREVIEW · BRAMER STUDIO</span>
-                  <strong>{project.englishName || 'YOUR BRAND'}</strong>
+                  <span className="metadata-label">표지 미리보기</span>
+                  <strong>{project.englishName || '브랜드명'}</strong>
                 </div>
                 <span className="preview-format">A4 · 297×210</span>
               </div>
@@ -1054,17 +1054,17 @@ export default function App() {
 
               <div className="preview-system-grid">
                 <div className="preview-stat">
-                  <span>PAGES</span>
+                  <span>페이지</span>
                   <strong>{pages.length}</strong>
-                  <small>Auto generated</small>
+                  <small>자동 생성</small>
                 </div>
                 <div className="preview-stat">
-                  <span>FORMAT</span>
+                  <span>파일 형식</span>
                   <strong>SVG</strong>
-                  <small>Vector editable</small>
+                  <small>벡터 편집 가능</small>
                 </div>
                 <div className="preview-stat">
-                  <span>OUTPUT</span>
+                  <span>저장 형식</span>
                   <strong>PDF</strong>
                   <small>A4 Landscape</small>
                 </div>
@@ -1079,10 +1079,10 @@ export default function App() {
                 <p>필수 설정이 완료되면 가이드라인 문서를 생성할 수 있습니다.</p>
               </div>
 
-              <div className="bramer-onboarding-note"><span>GUIDELINE WORKSPACE</span><strong>로고 하나에서 시작하는 브랜드 시스템.</strong><p>선택한 구성에 따라 가이드라인의 목차와 결과물이 함께 변경됩니다.</p></div><div className="page-structure-card">
+              <div className="page-structure-card">
                 <div className="page-structure-heading">
                   <div>
-                    <span className="metadata-label">YOUR GUIDELINE</span>
+                    <span className="metadata-label">문서 구성</span>
                     <strong>가이드라인 구성</strong>
                   </div>
                   <span>{pages.length}P</span>
