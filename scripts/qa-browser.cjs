@@ -369,6 +369,7 @@ try{
  mp.on('pageerror',err=>mobileErrors.push(err.message));
  await mp.goto(url,{waitUntil:'domcontentloaded'});
  await mp.locator('.bramer-home-hero').waitFor();
+ await mp.locator('.bramer-desktop-notice').waitFor({state:'visible'});
  assert.equal(await mp.locator('.bramer-hero-image').count(),1,'Mobile hero uses one image per slide');
  await mp.locator('.bramer-roller-controls button').nth(1).click();
  assert.ok((await mp.locator('.bramer-hero-image').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('20261118-043848-'),'Mobile second slide uses company reference image');
@@ -423,6 +424,7 @@ try{
  await mp.locator('.bramer-site-start').click();
  await mp.waitForURL('**/#/create');
  assert.equal(await mp.locator('.bramer-beta-overlay').count(),0,'No mobile signup gate');
+ await mp.locator('.bramer-workspace-notice').waitFor({state:'visible'});
  await mp.locator('input[placeholder="브랜드명"]').waitFor();
  await mp.locator('input[placeholder="브랜드명"]').fill('모바일 검증 브랜드');
  await mp.locator('input[placeholder="Brand name"]').fill('Mobile Brand QA');
@@ -501,6 +503,7 @@ try{
    await cp.locator('.step-nav-item').nth(2).click();
    await cp.locator('.upload-zone input[type="file"]').setInputFiles({name:fixture.name+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from(fixture.svg)});
    await cp.locator('.upload-zone.has-file').waitFor();
+   await cp.locator('.upload-zone.has-file').getByText(fixture.name+'.svg',{exact:true}).waitFor();
    if(fixture.name==='gradient-mask'){
      const analysis=await cp.locator('.svg-analysis').innerText();
      assert.ok(analysis.includes('#123456')&&analysis.includes('#ABCDEF'),'Gradient stops must be detected');
