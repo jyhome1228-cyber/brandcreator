@@ -1,5 +1,6 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
+import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
 
 const W = T.width;
 const H = T.height;
@@ -141,29 +142,12 @@ function recolorInner(inner: string, color: string): string {
     .replace(/stroke\s*:\s*(?!none|transparent|url\()[^;"']+/gi, `stroke:${color}`);
 }
 
-function visibleLogoBox(asset: LogoAsset) {
-  const canvas = asset.viewBox;
-  const measured = asset.analysis?.geometry?.visualBounds;
-  if (!measured || !Number.isFinite(measured.width) || !Number.isFinite(measured.height) ||
-      measured.width <= 0 || measured.height <= 0) return canvas;
-  const epsilon = Math.max(canvas.width, canvas.height) * 0.002;
-  if (measured.x < canvas.x - epsilon || measured.y < canvas.y - epsilon ||
-      measured.x + measured.width > canvas.x + canvas.width + epsilon ||
-      measured.y + measured.height > canvas.y + canvas.height + epsilon) return canvas;
-  // Retain a small optical margin; remove only unnecessary source-artboard padding.
-  const pad = Math.max(measured.width, measured.height) * 0.025;
-  const left = Math.max(canvas.x, measured.x - pad);
-  const top = Math.max(canvas.y, measured.y - pad);
-  const right = Math.min(canvas.x + canvas.width, measured.x + measured.width + pad);
-  const bottom = Math.min(canvas.y + canvas.height, measured.y + measured.height + pad);
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-function logo(asset: LogoAsset | null, x: number, y: number, width: number, height: number, color?: string): string {
+function logo(asset: LogoAsset | null, x: number, y: number, width: number, height: number, color?: string, mode: LogoFitMode = 'standard'): string {
   if (!asset) {
     return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="none" stroke="${LINE}" stroke-width="2"/><text x="${x + width / 2}" y="${y + height / 2}" fill="${MUTED}" font-size="34" text-anchor="middle">LOGO SVG</text>`;
   }
   const v = visibleLogoBox(asset);
+  const frame = fitLogoFrame(asset,{x,y,width,height},mode);
   // Any explicitly requested solid mark (including non-black brand colors)
   // must recolor class-based SVG fills reliably. The color matrix preserves alpha.
   const requested = color ? safeHex(color, BLACK) : null;
@@ -171,21 +155,11 @@ function logo(asset: LogoAsset | null, x: number, y: number, width: number, heig
   const id = `bramer-solid-${Math.round(x)}-${Math.round(y)}-${requested?.slice(1).toLowerCase() || 'raw'}`;
   const filter = requested ? `<defs><filter id="${id}" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 ${channel[0]}  0 0 0 0 ${channel[1]}  0 0 0 0 ${channel[2]}  0 0 0 1 0"/></filter></defs>` : '';
   const inner = requested ? `<g filter="url(#${id})">${asset.inner}</g>` : asset.inner;
-  return `<svg x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet">${filter}${inner}</svg>`;
+  return `<svg x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet">${filter}${inner}</svg>`;
 }
 
 function fitLogo(asset: LogoAsset | null, x: number, y: number, width: number, height: number, padding = 0): { x: number; y: number; width: number; height: number } {
-  const innerW = Math.max(1, width - padding * 2);
-  const innerH = Math.max(1, height - padding * 2);
-  const frame = asset ? visibleLogoBox(asset) : null;
-  const ratio = frame ? frame.width / frame.height : 1;
-  let renderedW = innerW;
-  let renderedH = renderedW / ratio;
-  if (renderedH > innerH) {
-    renderedH = innerH;
-    renderedW = renderedH * ratio;
-  }
-  return { x: x + (width - renderedW) / 2, y: y + (height - renderedH) / 2, width: renderedW, height: renderedH };
+  return fitLogoFrame(asset,{x:x+padding,y:y+padding,width:Math.max(1,width-2*padding),height:Math.max(1,height-2*padding)},'exact');
 }
 
 function footer(project: BrandProject, section: string, inverted = false): string {
@@ -280,7 +254,7 @@ export function constructionGridArtwork(project:BrandProject,x:number,y:number,w
  <text x="${x+w-24}" y="${by+logoH/2}" font-size="27" fill="#333">1X</text>`;
  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FAFAFA" stroke="#E2E2E2" stroke-width="2"/>
  <g>${vertical}${horizontal}</g>${guides}${box}
- ${logo(project.logo,bx,by,logoW,logoH,lightBackgroundLogoVariant(project.logo))}
+ ${logo(project.logo,bx,by,logoW,logoH,lightBackgroundLogoVariant(project.logo),'exact')}
  ${measures}`;
 }
 
@@ -576,7 +550,7 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
       ${panel(1035, 460, 1830, 1010, '#FAFAFA', LINE)}
       <rect x="${clearLogo.x - clearPx}" y="${clearLogo.y - clearPx}" width="${clearLogo.width + clearPx * 2}" height="${clearLogo.height + clearPx * 2}" fill="#EFEFEF" stroke="${GUIDE}" stroke-width="2" stroke-dasharray="12 9"/>
       <rect x="${clearLogo.x}" y="${clearLogo.y}" width="${clearLogo.width}" height="${clearLogo.height}" fill="#FFFFFF"/>
-      ${logo(project.logo, clearLogo.x, clearLogo.y, clearLogo.width, clearLogo.height, lightBackgroundLogoVariant(project.logo))}
+      ${logo(project.logo, clearLogo.x, clearLogo.y, clearLogo.width, clearLogo.height, lightBackgroundLogoVariant(project.logo),'exact')}
       ${measurementLine(clearLogo.x - clearPx, clearLogo.y - clearPx - 38, clearLogo.x, clearLogo.y - clearPx - 38, `${clear}X`, clearLogo.x - clearPx / 2, clearLogo.y - clearPx - 55)}
       ${measurementLine(clearLogo.x + clearLogo.width, clearLogo.y - clearPx - 38, clearLogo.x + clearLogo.width + clearPx, clearLogo.y - clearPx - 38, `${clear}X`, clearLogo.x + clearLogo.width + clearPx / 2, clearLogo.y - clearPx - 55)}
       <text x="1070" y="1535" fill="${MUTED}" font-size="22">SAFE AREA</text>
