@@ -446,3 +446,8 @@
 
 /* V22 regression: override earlier fixed-size button declarations. */
 @media screen and (max-width:1024px){.editor-mode .bramer-editor-actions .bramer-editor-exports>button.button{height:auto!important;min-height:44px!important;box-sizing:border-box;padding-block:10px!important}}
+
+/* V24: desktop-first usage guidance; mobile remains accessible. */
+.bramer-desktop-notice{display:none}
+@media screen and (max-width:1024px){.bramer-desktop-notice{display:block;font-size:12px;line-height:1.6;overflow-wrap:anywhere}.bramer-landing .bramer-desktop-notice{color:#ddd;margin:8px auto;max-width:320px}.bramer-workspace-notice{color:#444;background:#f5f5f5;border:1px solid #ddd;padding:12px 16px;margin:12px 0}.editor-mode>.bramer-workspace-notice{margin:12px 16px}}
+@media print{.bramer-desktop-notice{display:none!important}}
