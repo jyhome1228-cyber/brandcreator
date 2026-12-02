@@ -15,10 +15,10 @@ import { deleteLocalProject, listSavedProjects, newProjectId, saveLocalProject, 
 import BramerSelect from './components/BramerSelect';
 import { INDUSTRY_RATIONALE } from './engines/industryRationale';
 import { downloadAllSvg, downloadSvg, validateExportPage } from './export/download';
-import { CORE_ITEMS, generateV2Pages, generateBusinessCardSvg, generateStickerSvg, generateLetterheadSvg, generateEnvelopeSvg } from './guideline-system/v2Pages';
+import { CORE_ITEMS, generateV2Pages, getApplicationOptions, generateBusinessCardSvg, generateStickerSvg, generateLetterheadSvg, generateEnvelopeSvg } from './guideline-system/v2Pages';
 import { localizeGuidelinePages, type DocumentLanguage } from './guideline-system/localizeGuideline';
 import { CATEGORIES, INDUSTRIES, INDUSTRY_GUIDANCE, getDefaultSelection, type GuidelineCategory, type IndustryId } from './engines/industryRecommendations';
-import type { BrandProject, GuidelinePage } from './types/guideline';
+import type { ApplicationOptions, BrandProject, GuidelinePage } from './types/guideline';
 
 const FONT_OPTIONS = [
   'Pretendard',
@@ -981,9 +981,18 @@ export default function App() {
                         </label>
                       ))}
                     </div>
+                    <div className="bramer-application-options">
+                      <h4>명함 디자인 설정</h4>
+                      <div className="field-grid two-column">
+                        <label className="field"><span>명함 방향</span><select value={getApplicationOptions(project).orientation} onChange={e=>setProject(prev=>({...prev,applicationOptions:{...prev.applicationOptions,cardOrientation:e.target.value as ApplicationOptions['cardOrientation']}}))}><option value="horizontal">가로형 · 90 × 50 mm</option><option value="vertical">세로형 · 50 × 90 mm</option></select></label>
+                        <label className="field"><span>앞면 배경</span><select value={getApplicationOptions(project).color} onChange={e=>setProject(prev=>({...prev,applicationOptions:{...prev.applicationOptions,cardColor:e.target.value as ApplicationOptions['cardColor']}}))}><option value="primary">메인 컬러</option><option value="secondary">서브 컬러</option><option value="accent">포인트 컬러</option><option value="white">화이트</option><option value="black">블랙</option></select></label>
+                        <label className="field"><span>앞면 로고 위치</span><select value={getApplicationOptions(project).position} onChange={e=>setProject(prev=>({...prev,applicationOptions:{...prev.applicationOptions,cardLogoPosition:e.target.value as ApplicationOptions['cardLogoPosition']}}))}><option value="center">중앙</option><option value="top-left">좌측 상단</option></select></label>
+                      </div>
+                      {project.logo && <div className="bramer-card-live-preview">{[false,true].map(back=><figure key={String(back)}><img alt={back?'명함 뒷면':'명함 앞면'} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(generateBusinessCardSvg(project,back))}`}/><figcaption>{back?'뒷면':'앞면'} · {getApplicationOptions(project).width/10} × {getApplicationOptions(project).height/10} mm</figcaption></figure>)}</div>}
+                    </div>
                     <div className="bramer-v2-export">
                       <strong>응용 디자인 SVG 원본</strong>
-                      <p className="module-description">명함 90×50mm, 스티커 50mm, A4 레터헤드, 소·대봉투 SVG를 개별 다운로드할 수 있습니다. 인쇄 전 도련·폰트·재단·봉투 전개도 등 실측 규격을 반드시 확인하세요.</p>
+                      <p className="module-description">선택한 명함 규격, 스티커 50mm, A4 레터헤드, 소·대봉투 SVG를 개별 다운로드할 수 있습니다. 인쇄 전 도련·폰트·재단·봉투 전개도 등 실측 규격을 반드시 확인하세요.</p>
                       {project.logo && <div className="bramer-v2-export-buttons">
                         <button type="button" onClick={()=>exportSingle(()=>({id:'business-card-front',section:'application',title:'Business Card Front',subtitle:'',svg:generateBusinessCardSvg(project)}))}>명함 앞면 SVG</button>
                         <button type="button" onClick={()=>exportSingle(()=>({id:'business-card-back',section:'application',title:'Business Card Back',subtitle:'',svg:generateBusinessCardSvg(project,true)}))}>명함 뒷면 SVG</button>
