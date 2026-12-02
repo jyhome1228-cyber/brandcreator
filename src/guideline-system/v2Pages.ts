@@ -69,8 +69,9 @@ const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:str
   // color is too pale to read there. Do not turn a multicolor logo monochrome
   // merely because one secondary color is light.
   const effective = mono || (asset.colors.length > 0 && asset.colors.every(color => contrastRatio(color,'#FFFFFF') < 3) ? '#111111' : undefined);
-  const filterId=`bm-${Math.round(x)}-${Math.round(y)}-${effective==='#FFFFFF'?'w':'b'}`;
-  const filter=effective?`<filter id="${filterId}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 ${effective==='#FFFFFF'?1:0} 0 0 0 0 ${effective==='#FFFFFF'?1:0} 0 0 0 0 ${effective==='#FFFFFF'?1:0} 0 0 0 1 0"/></filter>`:'';
+  const channels=effective?[1,3,5].map(i=>(parseInt(hex(effective).slice(i,i+2),16)/255).toFixed(6)):[];
+  const filterId=`bm-${Math.round(x)}-${Math.round(y)}-${effective?hex(effective).slice(1):'raw'}`;
+  const filter=effective?`<filter id="${filterId}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[0]} 0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[1]} 0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[2]} 0 0 0 1 0"/></filter>`:'';
   return `<svg x="${ox}" y="${oy}" width="${fitW}" height="${fitH}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet"><defs>${filter}</defs><g${effective?` filter="url(#${filterId})"`:''}>${asset.inner}</g></svg>`;
 };
 const lines = (items:Array<[string,string]>, x:number, y:number, gap=125):string => items.filter(([,value])=>value?.trim()).map(([key,value],i)=>`${fittedText(key,x,y+i*gap,900,24,'#777')}${fittedText(value,x,y+42+i*gap,1250,35,'#171717')}`).join('');
@@ -277,20 +278,41 @@ export function generateV2Pages(project:BrandProject):GuidelinePage[] {
       <path d="M130 1160H2830" stroke="#DFDFDF" stroke-width="3"/>
       <text x="130" y="1280" font-size="29" fill="#666" font-family="Pretendard,Arial,sans-serif">브랜드가 공식적으로 사용하는 문구를 입력하고 검토하세요.</text>
       ${project.slogan?.trim()?'':missing('슬로건')}`, 'verbal','v2-13-brand-message');
+  // A consistent specimen grid with explicit status, independent of color.
+  // Each transformed mark is centered in its own clipped specimen area.
+  const misuseCases=[
+    {title:'KEEP ORIGINAL',ko:'원본 형태 유지',kind:'original'},
+    {title:'DO NOT ROTATE',ko:'임의 회전 금지',kind:'rotate'},
+    {title:'DO NOT DISTORT',ko:'비율 왜곡 금지',kind:'distort'},
+    {title:'DO NOT RECOLOR',ko:'비지정 컬러 금지',kind:'recolor'},
+    {title:'DO NOT ADD EFFECTS',ko:'임의 그림자 효과 금지',kind:'effect'},
+    {title:'AVOID LOW CONTRAST',ko:'낮은 대비 금지',kind:'contrast'},
+  ];
+  const forbiddenColor=['#D946EF','#00A37A','#F97316','#2563EB'].find(c=>![project.colors.primary,project.colors.secondary,project.colors.accent,...(project.logo?.colors||[])].some(v=>hex(v)===c))||'#C00066';
+  const misuseMarkup=misuseCases.map((item,i)=>{
+    const x=150+(i%3)*925,y=360+Math.floor(i/3)*705,w=820,h=620,cx=x+w/2,cy=y+240;
+    const normal=item.kind==='original',bg=item.kind==='contrast'?'#EEEEEE':'#FAFAFA';
+    const clip='misuse-clip-'+i;
+    const mark=logo(project,cx-245,cy-105,490,210,item.kind==='contrast'?'#FFFFFF':item.kind==='recolor'?forbiddenColor:undefined);
+    const artwork=item.kind==='rotate'?`<g transform="rotate(10 ${cx} ${cy})">${mark}</g>`:
+      item.kind==='distort'?`<g transform="translate(${cx} ${cy}) scale(1.24 .80) translate(${-cx} ${-cy})">${mark}</g>`:
+      item.kind==='effect'?`<g filter="url(#misuse-shadow)">${mark}</g>`:mark;
+    const statusInk=normal?'#222222':'#A13939';
+    const statusMark=normal?`<path d="M${x+42} ${y+45}l10 10 20 -22" fill="none" stroke="${statusInk}" stroke-width="5"/>`:
+      `<path d="M${x+43} ${y+35}l22 22m0 -22l-22 22" fill="none" stroke="${statusInk}" stroke-width="5"/>`;
+    return `<defs><clipPath id="${clip}"><rect x="${x+25}" y="${y+95}" width="${w-50}" height="305"/></clipPath></defs>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FFFFFF" stroke="#D9D9D9" stroke-width="2"/>
+      <rect x="${x+25}" y="${y+95}" width="${w-50}" height="305" fill="${bg}"/>
+      ${statusMark}${fittedText(normal?'ALLOWED':'NOT ALLOWED',x+88,y+57,690,26,statusInk,650)}
+      <g clip-path="url(#${clip})">${artwork}</g>
+      <path d="M${x+30} ${y+430}H${x+w-30}" stroke="#DDDDDD" stroke-width="2"/>
+      ${fittedText(item.title,x+32,y+491,w-64,33,'#222222',650)}
+      ${fittedText(item.ko,x+32,y+550,w-64,28,'#555555')}
+      `;
+  }).join('');
   const incorrect=reviewPage(project,'Incorrect Usage','로고 사용 금지 사례',
-    `<rect x="150" y="380" width="1220" height="590" fill="#FAFAFA" stroke="#E6E6E6" stroke-width="2"/>
-      <rect x="1580" y="380" width="1220" height="590" fill="#FAFAFA" stroke="#E6E6E6" stroke-width="2"/>
-      <rect x="150" y="1020" width="1220" height="590" fill="#FAFAFA" stroke="#E6E6E6" stroke-width="2"/>
-      <rect x="1580" y="1020" width="1220" height="590" fill="#E7E7E7" stroke="#D7D7D7" stroke-width="2"/>
-      ${logo(project,460,525,600,220)}
-      <g transform="rotate(10 2190 635)">${logo(project,1890,525,600,220)}</g>
-      <g transform="translate(760 1275) scale(1.24 .80) translate(-760 -1275)">${logo(project,460,1165,600,220)}</g>
-      ${logo(project,1890,1165,600,220,'#FFFFFF')}
-      ${fittedText('DO · KEEP ORIGINAL',195,875,1130,32,'#242424',600)}
-      ${fittedText("DON'T · ROTATE",1625,875,1130,32,'#B04343',600)}
-      ${fittedText("DON'T · DISTORT",195,1515,1130,32,'#B04343',600)}
-      ${fittedText("DON'T · LOW CONTRAST",1625,1515,1130,32,'#B04343',600)}
-      ${note('회전·왜곡·낮은 대비는 의도적인 금지 사례입니다. 정상 로고의 형태와 비례를 유지하세요.',1770)}`,
+    `<defs><filter id="misuse-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="14" dy="16" stdDeviation="12" flood-color="#111111" flood-opacity=".45"/></filter></defs>
+      ${misuseMarkup}${note('금지 사례는 설명을 위한 의도적인 변형입니다. 원본 로고와 승인된 컬러·사용 규정을 준수하세요.',1780)}`,
     'logo','v2-05-incorrect-usage');
   const contrastPage=reviewPage(project,'Color Contrast','배경 대비 확인',
     [project.colors.primary,project.colors.secondary,project.colors.accent,'#FFFFFF','#111111'].map((bg,i)=>{
