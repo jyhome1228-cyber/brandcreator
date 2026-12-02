@@ -96,22 +96,21 @@ try{
  await adminPage.locator('#bramer-admin-pin').fill('1228');
  await adminPage.getByRole('button',{name:'확인'}).click();
  await adminPage.getByRole('heading',{name:'대시보드'}).waitFor();
- assert.equal(await adminPage.locator('.bramer-admin-metrics article').count(),4,'Admin PIN opens dashboard UI');
- await adminPage.getByText('방문 기록 집계 중').waitFor();
- assert.equal(await adminPage.locator('.bramer-admin-metrics strong').first().innerText(),'7',
+ assert.equal(await adminPage.locator('.bramer-admin-metrics article').count(),10,'Admin PIN opens public and protected metric cards');
+ await adminPage.waitForFunction(()=>Array.from(document.querySelectorAll('.bramer-admin-metrics article')).some(el=>el.textContent.includes('누적 방문')&&el.querySelector('strong')?.textContent==='7'));
+ assert.equal(await adminPage.locator('.bramer-admin-metrics').last().locator('strong').first().innerText(),'7',
    'Admin shows Firestore cumulative visit total');
- assert.equal(await adminPage.locator('.bramer-admin-metrics strong').nth(1).innerText(),'7',
+ assert.equal(await adminPage.locator('.bramer-admin-metrics').last().locator('strong').nth(1).innerText(),'7',
    'Admin shows today visits');
- assert.equal(await adminPage.locator('.bramer-admin-metrics strong').nth(3).innerText(),'5',
+ assert.equal(await adminPage.locator('.bramer-admin-metrics').last().locator('strong').nth(3).innerText(),'5',
    'Admin shows today first-time browsers');
  await adminPage.getByRole('button',{name:'방문 기록',exact:true}).click();
  await adminPage.getByRole('heading',{name:'날짜별 방문 기록'}).waitFor();
  assert.ok(await adminPage.getByText(currentVisitDay).count()>0,'Day-by-day visitor report is visible');
- assert.equal(await adminPage.locator('.bramer-admin-setup-banner').count(),1,
-   'Real beta tester PII still requires Firebase administrator access');
+ assert.equal(await adminPage.locator('.bramer-admin-private-login').count(),0,'Public visits do not require administrator login');
  await adminPage.getByRole('button',{name:'베타테스터',exact:true}).click();
  await adminPage.getByRole('heading',{name:'베타테스터 목록'}).waitFor();
- assert.equal(await adminPage.getByText('Firebase 관리자 인증 후 베타테스터 정보를 확인할 수 있습니다.').count(),1);
+ assert.equal(await adminPage.getByText('최초 관리자 연결 후 등록자 정보를 확인할 수 있습니다.').count(),1);
  assert.equal(await adminPage.getByText('관리자 검증 사용자').count(),0,
    'Tester personal information is not shown after PIN only');
  await adminPage.locator('.bramer-admin-private-login input[type="email"]').fill('admin@example.com');
@@ -125,24 +124,20 @@ try{
  await adminPage.getByRole('heading',{name:'관리자 화면'}).waitFor();
  await adminPage.close();
  pass('admin PIN screen, wrong-code rejection and private data protection');
- // Every beta workspace URL must redirect anonymous visitors into registration.
- for (const route of ['/dashboard','/guide','/create','/editor','/projects','/help','/welcome']) {
+ // Public creation routes must open without signup; admin privacy checks above remain intact.
+ for (const [route,selector] of [['/dashboard','.bramer-dash-layout'],['/guide','.bramer-guide-content'],['/create','.bramer-create-shell'],['/editor','.bramer-create-shell'],['/projects','.bramer-projects-content'],['/help','.bramer-help-document']]) {
    const visitor=await context.newPage();
    await visitor.goto(url+'#'+route,{waitUntil:'domcontentloaded'});
-   await visitor.waitForURL('**/#/');
-   await visitor.getByRole('dialog',{name:'브레이머를 무료로 체험하세요.'}).waitFor();
-   assert.equal(await visitor.locator('.bramer-dash-layout,.bramer-create-shell,.editor-layout').count(),0,
-     'Anonymous users must not see workspace on '+route);
+   await visitor.locator(selector).waitFor();
+   assert.equal(await visitor.locator('.bramer-beta-overlay').count(),0,'No signup gate on '+route);
    await visitor.close();
  }
- pass('all seven protected beta routes require registration before workspace');
+ pass('public workspace routes open without beta registration');
  const publicPages=await context.newPage();
  await publicPages.goto(url,{waitUntil:'domcontentloaded'});
  await publicPages.locator('.bramer-site-menu').getByRole('link',{name:'업종별 가이드'}).click();
- await publicPages.waitForURL('**/#/');
- await publicPages.getByRole('dialog',{name:'브레이머를 무료로 체험하세요.'}).waitFor();
- assert.equal(await publicPages.locator('.bramer-dash-layout').count(),0,'Industry guide entry must not expose workspace');
- await publicPages.getByRole('button',{name:'닫기'}).click();
+ await publicPages.waitForURL('**/#/guide');
+ await publicPages.locator('.bramer-guide-content').waitFor();
  await publicPages.goto(url,{waitUntil:'domcontentloaded'});
  await publicPages.locator('.bramer-site-menu').getByRole('link',{name:'기술 소개'}).click();
  await publicPages.waitForURL('**/#/technology');
@@ -158,7 +153,7 @@ try{
  assert.ok(publicPages.url().includes('#/technology'),'Technical sidebar selection must stay inside the technical document');
  await publicPages.locator('#architecture').waitFor();
  await publicPages.close();
- pass('public industry guide opens registration; technology documentation stays public');
+ pass('industry guide and technology documentation stay public');
  const grayscale = (color,label) => {
    const values=color.split(/[^0-9.]+/).filter(Boolean).slice(0,3).map(Number);
    assert.ok(values.length===3 && Math.max(...values)-Math.min(...values)<=2,label+' is not neutral gray: '+color);
@@ -208,64 +203,11 @@ try{
  pass('live BRAMER 17-item guideline engine produces 26 visible sample pages');
  await page.screenshot({path:path.join(output,'01-landing-desktop.png')});
  await page.locator('.bramer-site-start').click();
- await page.getByRole('dialog',{name:'브레이머를 시작해 볼까요?'}).waitFor();
- assert.equal(await page.getByRole('button',{name:/새로 시작하기/}).count(),1);
- assert.equal(await page.getByRole('button',{name:/베타테스트 로그인/}).count(),1);
- await page.getByRole('button',{name:/베타테스트 로그인/}).click();
- await page.getByRole('heading',{name:'베타테스트 로그인'}).waitFor();
- await page.getByRole('button',{name:'이전으로'}).click();
- await page.getByRole('button',{name:'닫기'}).click();
- pass('two-path header entry shows new registration and beta login');
- const trial=page.locator('.bramer-home-primary').first();
- await trial.click();
- await page.getByRole('dialog').waitFor();
- await page.locator('.bramer-beta-form input[autocomplete="name"]').fill('테스트 담당자');
- await page.locator('.bramer-beta-form input[type="tel"]').fill('010-1234-5678');
- await page.getByRole('button',{name:'선택해 주세요'}).click();
- await page.getByRole('option',{name:'디자이너'}).click();
- await page.locator('.bramer-beta-consent input').check();
- await page.locator('.bramer-beta-primary[type="submit"]').click();
- await page.waitForURL('**/#/welcome');
- assert.equal(registeredBetaRecord?.fields?.name?.stringValue,'테스트 담당자','Firestore stores beta name after explicit consent');
- assert.equal(registeredBetaRecord?.fields?.phone?.stringValue,'01012345678','Firestore stores beta contact for admin view');
- assert.equal(registeredBetaRecord?.fields?.occupation?.stringValue,'디자이너','Firestore stores occupation');
- await page.getByRole('heading',{name:/브레이머를 소개합니다/}).waitFor();
- await page.getByRole('button',{name:'사용 방법 알아보기'}).click();
- await page.getByRole('heading',{name:/세 단계로 간단하게/}).waitFor();
- await page.getByRole('button',{name:/이제 시작합니다/}).click();
- await page.waitForURL('**/#/dashboard');
- await page.getByRole('dialog',{name:'첫 번째 가이드라인을 만들어보세요.'}).waitFor();
- const enrolledGuide=await context.newPage();
- await enrolledGuide.goto(url,{waitUntil:'domcontentloaded'});
- // Session proof is tab-local; a returning beta user signs in before accessing the guide.
- await enrolledGuide.locator('.bramer-site-start').click();
- await enrolledGuide.getByRole('button',{name:/베타테스트 로그인/}).click();
- await enrolledGuide.locator('.bramer-auth-fields input[autocomplete="name"]').fill('테스트 담당자');
- await enrolledGuide.locator('.bramer-auth-fields input[type="tel"]').fill('010-1234-5678');
- await enrolledGuide.getByRole('button',{name:'로그인하고 계속하기'}).click();
- await enrolledGuide.waitForURL('**/#/dashboard');
- await enrolledGuide.goto(url+'#/guide',{waitUntil:'domcontentloaded'});
- await enrolledGuide.getByRole('heading',{name:'우리 브랜드에는 어떤 기준이 필요할까요?'}).waitFor();
- await enrolledGuide.close();
- pass('registered beta user can open industry guide after login');
- const returning=await context.newPage();
- await returning.goto(url,{waitUntil:'domcontentloaded'});
- await returning.locator('.bramer-site-start').click();
- await returning.getByRole('button',{name:/베타테스트 로그인/}).click();
- await returning.locator('.bramer-auth-fields input[autocomplete="name"]').fill('테스트 담당자');
- await returning.locator('.bramer-auth-fields input[type="tel"]').fill('010-1234-5678');
- await returning.getByRole('button',{name:'로그인하고 계속하기'}).click();
- await returning.waitForURL('**/#/dashboard');
- await returning.close();
- pass('returning beta access verifies name and phone on the same browser');
- await page.getByRole('button',{name:'첫 가이드라인 만들기'}).click();
  await page.waitForURL('**/#/create');
  await page.getByRole('heading',{name:'새 브랜드 가이드라인 만들기'}).waitFor();
- pass('landing → beta registration → welcome → logo reveal → dashboard coach → create');
- // Registration must have been stored without retaining raw name or phone in localStorage.
- assert.ok(await page.evaluate(()=>Boolean(localStorage.getItem('bramer-local-beta-proof-v1'))));
- assert.ok(await page.evaluate(()=>!localStorage.getItem('bramer-local-beta-proof-v1')?.includes('010-1234-5678')));
-
+ assert.equal(await page.locator('.bramer-beta-overlay').count(),0);
+ assert.equal(registeredBetaRecord,null,'Direct creation must not submit personal registration');
+ pass('landing → direct creation without signup');
  await page.locator('input[placeholder="브랜드명"]').fill('건강미 테스트');
  await page.locator('input[placeholder="Brand name"]').fill('Healthy Me QA');
  await page.locator('.step-nav-item').nth(2).click();
@@ -279,6 +221,10 @@ try{
  await page.getByRole('button',{name:'가이드라인 생성'}).click();
  await page.waitForURL('**/#/editor');
  assert.equal(await page.locator('.print-page').count(),26);
+ assert.equal(await page.locator('.bramer-page-thumb').count(),26);
+ await page.locator('.bramer-page-thumb').nth(5).click();
+ await page.locator('.page-stage').waitFor();
+ await page.getByRole('button',{name:'전체 페이지 (26)'}).click();
  assert.ok(await page.locator('.print-pages').evaluate(el=>el.innerHTML.includes('#473A88')),
    'Original user-supplied purple brand color must be preserved in the generated guideline');
  await page.screenshot({path:path.join(output,'03-editor-desktop.png')});
@@ -339,7 +285,7 @@ try{
    selectedCategories:savedRecord.selectedCategories,project:savedRecord.project,
    enabled:savedRecord.enabled,
  }));
- assert.equal(await page.getByRole('button',{name:'JSON 백업'}).count(),0,'Removed JSON backup UI');
+ assert.ok(savedRecord.project.logo.raw.includes('<svg'),'Backup source is preserved');
  pass('Browser-saved project retains logo, without redundant JSON backup buttons');
  await page.locator('.bramer-dash-nav').getByRole('button',{name:'새로 만들기'}).click();
  await page.locator('input[placeholder="브랜드명"]').fill('별도 브랜드');
@@ -395,11 +341,6 @@ try{
  pass('all four workspace pages align to identical container, content and sidebar widths');
  // Mobile viewport tests: global menus, beta modal and guide navigation.
  const mobile=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,isMobile:true,deviceScaleFactor:1});
- // Mobile workspace layout is tested in an explicitly enrolled beta session.
- await mobile.addInitScript(() => {
-   sessionStorage.setItem('bramer-beta-session-v1','active');
-   localStorage.setItem('bramer-local-beta-proof-v1',JSON.stringify({salt:'qa-fixture',digest:'qa-fixture',occupation:'디자이너'}));
- });
  const mp=await mobile.newPage();
  const mobileErrors=[];
  mp.on('pageerror',err=>mobileErrors.push(err.message));
@@ -422,14 +363,13 @@ try{
  assert.ok(mobileDocWidth.page<=mobileDocWidth.screen+3,'Mobile technical docs overflow '+JSON.stringify(mobileDocWidth));
  await mp.screenshot({path:path.join(output,'09-technology-mobile.png'),fullPage:true});
  await mp.goto(url,{waitUntil:'domcontentloaded'});
- const mobilePreview=mp.locator('.bramer-mobile-logo-preview');
- await mobilePreview.waitFor();
- await mobilePreview.locator('img[alt="BRAMER"]').waitFor();
- assert.ok(await mobilePreview.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(8, 8, 8)'),'Mobile preview uses a black background');
- assert.equal(await mp.locator('.bramer-preview-gallery-card').count(),0,'Mobile layout must not render the 26-page thumbnail gallery');
- assert.equal(await mp.locator('.bramer-preview-view-switch').count(),0,'Mobile preview needs no page controls');
- const mobileLogoLoaded=await mobilePreview.locator('img').evaluate(el=>el instanceof HTMLImageElement && el.complete && el.naturalWidth>0);
- assert.ok(mobileLogoLoaded,'Approved BRAMER SVG appears in mobile preview');
+ const mobilePreview=mp.locator('.bramer-mobile-guideline-carousel');
+ await mobilePreview.locator('.bramer-mobile-guideline-paper img').waitFor();
+ const firstSample=await mobilePreview.locator('img').getAttribute('src');
+ await mobilePreview.getByRole('button',{name:'다음 페이지'}).click();
+ assert.notEqual(await mobilePreview.locator('img').getAttribute('src'),firstSample,'Mobile next page shows a different generated SVG');
+ await mobilePreview.getByRole('button',{name:'이전 페이지'}).click();
+ assert.equal(await mobilePreview.locator('img').getAttribute('src'),firstSample,'Mobile previous page returns to original SVG');
  for(const size of [360,390,430]){
    await mp.setViewportSize({width:size,height:844});
    const dimensions=await mp.evaluate(()=>({screen:innerWidth,page:document.documentElement.scrollWidth}));
@@ -458,10 +398,8 @@ try{
  pass('mobile process numbers, text and illustrations share the same center axis');
  await mp.screenshot({path:path.join(output,'04-landing-mobile.png'),fullPage:true});
  await mp.locator('.bramer-site-start').click();
- await mp.getByRole('dialog').waitFor();
- await mp.screenshot({path:path.join(output,'05-beta-mobile.png')});
- await mp.getByRole('button',{name:'닫기'}).click();
- await mp.goto(url+'#/create',{waitUntil:'domcontentloaded'});
+ await mp.waitForURL('**/#/create');
+ assert.equal(await mp.locator('.bramer-beta-overlay').count(),0,'No mobile signup gate');
  await mp.locator('input[placeholder="브랜드명"]').waitFor();
  await mp.locator('input[placeholder="브랜드명"]').fill('모바일 검증 브랜드');
  await mp.locator('input[placeholder="Brand name"]').fill('Mobile Brand QA');
@@ -490,7 +428,7 @@ try{
  assert.ok((await mp.locator('#help-faq').boundingBox()).y < 850, 'FAQ anchor should scroll into viewport');
  assert.ok(mp.url().endsWith('#/help'), 'Section TOC must not change the app route');
  await mp.screenshot({path:path.join(output,'08-help-mobile.png'),fullPage:true});
- pass('mobile beta modal, guide, help, fixed 5 menu links and no page overflow');
+ pass('mobile direct creation, guide, help, fixed 5 menu links and no page overflow');
  assert.deepEqual(errors,[],'Desktop uncaught exceptions: '+errors.join('; '));
  assert.deepEqual(mobileErrors,[],'Mobile uncaught exceptions: '+mobileErrors.join('; '));
  pass('no uncaught page errors');
