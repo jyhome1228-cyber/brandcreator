@@ -1,6 +1,7 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
 import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
+import { safeHex as hex, contrastRatio, inkOn, editorialInk, secondaryInk } from './colorContrast';
 
 export const CORE_ITEMS = [
   ['Primary Logo','기본 로고와 사용 원칙'],
@@ -26,22 +27,6 @@ export type ApplicationKey = 'businessCard' | 'logoSticker' | 'letterhead' | 'en
 export const APPLICATION_KEYS: ApplicationKey[] = ['businessCard','logoSticker','letterhead','envelope'];
 
 const esc = (s:string) => String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
-const hex = (s:string, fallback='#111111') => /^#[0-9a-f]{6}$/i.test(s||'') ? s : fallback;
-const luminance = (color:string):number => {
-  const value=hex(color).slice(1);
-  const channels=[0,2,4].map(i=>parseInt(value.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4));
-  return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722;
-};
-const contrastRatio = (a:string,b:string):number => {
-  const la=luminance(a), lb=luminance(b);
-  return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05);
-};
-/** Keep light marks on dark brand fills, including mid-dark gray/purple surfaces. */
-const inkOn = (color:string):string => {
-  if (luminance(color) <= 0.25 && contrastRatio(color,'#FFFFFF') >= 3) return '#FFFFFF';
-  return contrastRatio(color,'#111111')>=contrastRatio(color,'#FFFFFF')?'#111111':'#FFFFFF';
-};
-const editorialInk = (primary:string):string => contrastRatio(primary,'#FFFFFF')>=4.5?hex(primary):'#242424';
 /** Fit a single label within its design box without changing the user's value. */
 const fittedText = (value:string,x:number,y:number,maxWidth:number,fontSize:number,fill:string,weight=400):string => {
   const v=String(value||'').trim();
@@ -261,7 +246,7 @@ function monochromePage(project:BrandProject):GuidelinePage {
     'logo','11-monochromatic');
 }
 function sectionIntroV2(project:BrandProject,title:string,index:string,items:string[],id:string,section:GuidelinePage['section']):GuidelinePage{
-  const bg=hex(project.colors.primary),foreground=inkOn(bg),muted=foreground==='#FFFFFF'?'#D1CFD9':'#5B5B5B';
+  const bg=hex(project.colors.primary),foreground=inkOn(bg),muted=secondaryInk(bg);
   const list=items.map((item,i)=>`${fittedText(String(i+1).padStart(2,'0'),2020,470+i*115,80,32,muted)}
     ${fittedText(item,2140,470+i*115,680,44,foreground)}`).join('');
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 2970 2100">
