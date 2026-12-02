@@ -402,3 +402,44 @@
  .editor-mode .bramer-page-view-switch{flex-wrap:wrap}
  .editor-mode .bramer-page-view-switch .bramer-settings-toggle{margin-left:0}
 }
+
+/* V22: touch-friendly workspace controls and tablet editor layout. */
+@media screen and (max-width:1024px){
+ .editor-mode .editor-layout.with-settings,.editor-mode .editor-layout.without-settings{display:flex!important;flex-direction:column!important;min-width:0;max-width:100%}
+ .editor-mode .editor-layout>.page-sidebar,.editor-mode .editor-layout>.preview-area,.editor-mode .editor-layout>.settings-panel{position:static!important;width:100%!important;max-width:100%!important;height:auto!important;min-width:0}
+ .editor-mode .page-list{display:flex!important;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .editor-mode .page-group{flex:0 0 180px;min-width:0}
+ .editor-mode .bramer-editor-tools,.editor-mode .bramer-editor-exports{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+ .editor-mode .bramer-editor-actions{align-items:flex-start;flex-wrap:wrap;max-width:100%}
+ .editor-mode .bramer-editor-save-status{display:block;overflow-wrap:anywhere;max-width:100%}
+ .editor-mode .bramer-page-selection-actions button,.editor-mode .bramer-page-view-switch button,.editor-mode .header-actions .button,.editor-mode .preview-toolbar-meta button{min-height:44px}
+ .editor-mode .page-select{min-height:44px}
+ .editor-mode .page-row input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
+ .editor-mode .bramer-export-guide{overflow-wrap:anywhere}
+ .editor-mode .settings-panel{scroll-margin-top:16px}
+ .bramer-create-shell .setup-module :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),textarea,select),.editor-mode .settings-panel :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px!important;min-height:44px}
+ .bramer-create-shell .step-action-buttons>button,.bramer-create-shell .step-nav-item,.bramer-create-shell .bramer-create-header-actions>button{min-height:44px}
+ .bramer-create-shell .setup-module,.bramer-create-shell .module-content{min-width:0;overflow-wrap:anywhere}
+}
+@media screen and (max-width:760px){
+ .editor-mode .editor-header-inner{padding-inline:16px}
+ .editor-mode .bramer-editor-actions{width:100%;flex-direction:column;align-items:stretch}
+ .editor-mode .bramer-editor-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .editor-mode .bramer-editor-tools .bramer-doc-language{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+ .editor-mode .bramer-editor-tools .bramer-doc-language select{font-size:16px;min-height:40px;max-width:60%}
+ .editor-mode .bramer-editor-tools>.button{white-space:normal;line-height:1.4;padding-inline:8px;min-width:0}
+ .editor-mode .bramer-editor-exports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .editor-mode .bramer-editor-exports>.button{min-width:0;white-space:normal}
+ .editor-mode .bramer-page-view-switch{display:flex;width:100%;box-sizing:border-box;flex-wrap:wrap}
+ .editor-mode .bramer-page-view-switch button{flex:1 1 auto;white-space:normal;min-width:0}
+ .editor-mode .preview-toolbar-meta{gap:6px}
+ .editor-mode .preview-toolbar-meta .button{white-space:normal}
+ .editor-mode .bramer-page-gallery-grid{gap:16px 10px}
+ .bramer-create-shell .step-actions{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .bramer-create-shell .step-action-buttons{display:flex;flex:1 1 100%;width:100%;gap:8px}
+ .bramer-create-shell .step-action-buttons>button{flex:1;white-space:normal;min-width:0}
+ .bramer-create-shell .action-copy{width:100%}
+ .bramer-create-shell .bramer-card-live-preview{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+ .bramer-create-shell .bramer-card-live-preview figure{min-width:0;margin-inline:0}
+ .bramer-create-shell .bramer-card-live-preview img{max-width:100%;height:auto}
+}
