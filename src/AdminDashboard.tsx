@@ -3,6 +3,8 @@ import BramerLogo from './components/BramerLogo';
 import { firebaseProjectId, signInAdmin, loadAdminData, restoreAdminSession, persistAdminSession, clearAdminSession, hasRememberedAdminSession, type AdminSession, type BetaTester, type UsageEvent } from './firebaseAdmin';
 import { fetchDailyVisits, latestDays, checkVisitConnectivity, lastVisitRecordStatus, type DailyVisits } from './visitorStats';
 
+import {fetchUsageTotals,type UsageTotals} from './usageTotals';
+
 type AdminSection = 'overview' | 'visitors' | 'testers' | 'events';
 type Props = { onHome: () => void };
 const sectionNames: Record<AdminSection,string> = {
@@ -128,6 +130,13 @@ export default function AdminDashboard({onHome}:Props) {
     }).finally(()=>{if(!cancelled)setRestoringAdmin(false);});
     return()=>{cancelled=true;++privateRevision.current;};
   },[unlocked]);
+  const [totals,setTotals]=useState<UsageTotals|null>(null);
+  const [totalsError,setTotalsError]=useState('');
+  const refreshTotals=async()=>{
+    setTotalsError('');
+    try{setTotals(await fetchUsageTotals());}
+    catch(e){setTotals(null);setTotalsError(e instanceof Error?e.message:'활용 통계 조회 실패');}
+  };
   const [visits,setVisits]=useState<DailyVisits[]>([]);
   const [visitLoading,setVisitLoading]=useState(false);
   const [visitReady,setVisitReady]=useState(false);
@@ -154,7 +163,7 @@ export default function AdminDashboard({onHome}:Props) {
       setVisitReady(false);
     }finally {setVisitLoading(false);}
   };
-  useEffect(()=>{if(unlocked)void refreshVisits();},[unlocked]);
+  useEffect(()=>{if(unlocked){void refreshVisits();void refreshTotals();}},[unlocked]);
 
   useEffect(()=>{document.title='BRAMER ADMIN | 베타 운영 관리';return()=>{document.title='BRAMER | 로고만 있다면, 가이드라인이 뚝딱!';};},[]);
   function unlock(event:FormEvent<HTMLFormElement>) {
@@ -197,26 +206,21 @@ export default function AdminDashboard({onHome}:Props) {
   const produced=events.filter(item=>item.event==='guideline_generated').length;
   const exported=events.filter(item=>item.event==='guideline_exported'||item.event==='export_pdf'||item.event==='export_svg').length;
   const validData=Boolean(adminSession) && !privateLoading && !adminError; // Firebase authorization, not the preview PIN.
-  const registeredIds=new Set(testers.map(t=>t.id));
-  const usageRecords=events.filter(e=>registeredIds.has(e.userId)&&['guideline_generated','guideline_exported','export_pdf','export_svg','pdf_print_requested'].includes(e.event));
-  const distinct=(records:UsageEvent[])=>new Set(records.map(e=>e.userId)).size;
-  const usedCount=distinct(usageRecords);
-  const makers=distinct(usageRecords.filter(e=>e.event==='guideline_generated'));
-  const weeklyUsers=distinct(usageRecords.filter(e=>new Date(e.createdAt).getTime()>=Date.now()-7*86400000));
-  const exportUsers=distinct(usageRecords.filter(e=>e.event!=='guideline_generated'));
+  const usageRecords=events.filter(e=>['guideline_generated','guideline_exported','export_pdf','export_svg','pdf_print_requested'].includes(e.event));
+  const weeklyUsers=new Set(usageRecords.filter(e=>new Date(e.createdAt).getTime()>=Date.now()-7*86400000).map(e=>e.userId)).size;
   const usageMetrics=[
-    {label:'누적 베타 등록 계정',value:testers.length,caption:'등록 문서 기준'},
-    {label:'실제 활용 계정',value:usedCount,caption:'제작 또는 출력 기록 · 중복 제외'},
-    {label:'가이드라인 제작 계정',value:makers,caption:'제작 기록 · 중복 제외'},
-    {label:'최근 7일 활용 계정',value:weeklyUsers,caption:'최근 7일간 제작 또는 출력'},
-    {label:'출력 이용 계정',value:exportUsers,caption:'SVG 다운로드 또는 PDF 출력 요청'},
-    {label:'등록 대비 활용률',value:testers.length?Math.round(usedCount/testers.length*100):0,caption:'기록이 확보된 계정 기준',suffix:'%'},
+    {label:'실제 활용 계정',value:totals?.used,caption:'제작 또는 출력 · 익명 계정 중복 제외'},
+    {label:'가이드라인 제작 계정',value:totals?.makers,caption:'제작 기록 · 익명 계정 중복 제외'},
+    {label:'출력 이용 계정',value:totals?.exporters,caption:'SVG 다운로드 또는 PDF 출력 요청'},
+    {label:'최근 7일 활용 계정',value:validData?weeklyUsers:undefined,caption:'관리자 인증 후 조회 · 상세 기록 기준'},
+    {label:'기존 베타 등록 계정',value:validData?testers.length:undefined,caption:'기존 등록 문서 · 관리자 인증 필요'},
+    {label:'제작 기록',value:validData?produced:undefined,caption:'전체 조회된 제작 이벤트 · 중복 포함'},
   ];
   const renderUsageMetrics=()=> <section className="bramer-admin-panel" style={{marginBottom:20}}>
-    <div className="bramer-admin-panel-head"><div><h2>베타 서비스 활용 현황</h2><p>등록과 실제 제작·출력 이용을 구분합니다. 이용 기록 수집 시작 이후 기준이며 계정 수는 실제 인원과 다를 수 있습니다.</p></div>
-    {!adminSession && <button type="button" onClick={()=>selectSection('testers')}>관리자 연결</button>}</div>
-    <div className="bramer-admin-metrics">{usageMetrics.map(item=><article key={item.label}><span>{item.label}</span><strong>{validData?item.value.toLocaleString('ko-KR')+(item.suffix||''):'—'}</strong><small>{item.caption}</small></article>)}</div>
-    <p>{validData?(usageRecords.length?'제작·출력 기록에 근거한 집계입니다. PDF는 저장 완료가 아닌 출력 요청 기준입니다.':'아직 수집된 제작·출력 기록이 없습니다. Firestore 최신 규칙 게시 후 발생한 활동부터 집계됩니다.'):'관리자 연결 후 실제 등록 및 활용 수치를 확인할 수 있습니다.'}</p>
+    <div className="bramer-admin-panel-head"><div><h2>서비스 활용 현황</h2><p>회원가입 없이 익명 계정 단위로 집계합니다. 새 집계 규칙 게시 이후의 기록이며 실제 인원과 다를 수 있습니다.</p></div>
+    <button type="button" onClick={()=>void refreshTotals()}>활용 통계 새로고침</button></div>
+    <div className="bramer-admin-metrics">{usageMetrics.map(item=><article key={item.label}><span>{item.label}</span><strong>{item.value===undefined?'—':item.value.toLocaleString('ko-KR')}</strong><small>{item.caption}</small></article>)}</div>
+    <p>{totalsError||(!totals?'활용 통계 조회 중': '누적 익명 계정 기준 · PDF는 저장 완료가 아닌 출력 요청 기준입니다. 과거 기록은 소급 집계되지 않습니다.')}</p>
   </section>;
   const visitorTotal=visits.reduce((total,row)=>total+row.visits,0);
   const todayRecord=visits.find(row=>row.day===latestDays(1)[0]);
@@ -299,7 +303,7 @@ export default function AdminDashboard({onHome}:Props) {
           <div className="bramer-admin-title-actions">
             <button type="button" className="bramer-admin-mobile-nav" aria-expanded={menuOpen}
               onClick={()=>setMenuOpen(open=>!open)}>메뉴</button>
-            <button type="button" onClick={()=>{void refreshVisits();if(sessionRef.current)void loadPrivateData(sessionRef.current);}} disabled={visitLoading||privateLoading}>
+            <button type="button" onClick={()=>{void refreshVisits();void refreshTotals();if(sessionRef.current)void loadPrivateData(sessionRef.current);}} disabled={visitLoading||privateLoading}>
               {visitLoading||privateLoading?'조회 중':'새로고침'}
             </button>
           </div>
