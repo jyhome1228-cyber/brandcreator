@@ -1,6 +1,6 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
-import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
+import { visibleLogoBox, fitLogoFrame, clearSpaceLayout, minimumSizeLayout, placeMeasuredLogo, type LogoFitMode } from './logoLayout';
 import { safeHex, hexRgb, contrastRatio, inkOn as contrast, inkOn as surfaceInk, secondaryInk as surfaceMutedInk, surfaceLine, safeLogoColor, editorialInk } from './colorContrast';
 
 const W = T.width;
@@ -105,9 +105,6 @@ function logo(asset: LogoAsset | null, x: number, y: number, width: number, heig
   return `<svg x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet">${filter}${inner}</svg>`;
 }
 
-function fitLogo(asset: LogoAsset | null, x: number, y: number, width: number, height: number, padding = 0): { x: number; y: number; width: number; height: number } {
-  return fitLogoFrame(asset,{x:x+padding,y:y+padding,width:Math.max(1,width-2*padding),height:Math.max(1,height-2*padding)},'exact');
-}
 
 function footer(project: BrandProject, section: string, inverted = false): string {
   const color = inverted ? 'rgba(255,255,255,.72)' : MUTED;
@@ -485,8 +482,8 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
   });
 
   // 07 Clear space
-  const clearLogo = fitLogo(project.logo, 1450, 760, 980, 330, 20);
-  const clearPx = Math.max(62, clearLogo.height * clear);
+  const clearLayout = clearSpaceLayout(project.logo,{x:1260,y:680,width:1380,height:650},clear);
+  const clearLogo=clearLayout.visual,clearPx=clearLayout.space,clearViewport=clearLayout.viewport;
   add({
     id: '07-clear-space-1',
     section: 'logo',
@@ -497,7 +494,7 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
       ${panel(1035, 460, 1830, 1010, '#FAFAFA', LINE)}
       <rect x="${clearLogo.x - clearPx}" y="${clearLogo.y - clearPx}" width="${clearLogo.width + clearPx * 2}" height="${clearLogo.height + clearPx * 2}" fill="#EFEFEF" stroke="${GUIDE}" stroke-width="2" stroke-dasharray="12 9"/>
       <rect x="${clearLogo.x}" y="${clearLogo.y}" width="${clearLogo.width}" height="${clearLogo.height}" fill="#FFFFFF"/>
-      ${logo(project.logo, clearLogo.x, clearLogo.y, clearLogo.width, clearLogo.height, lightBackgroundLogoVariant(project.logo),'exact')}
+      ${logo(project.logo, clearViewport.x, clearViewport.y, clearViewport.width, clearViewport.height, lightBackgroundLogoVariant(project.logo),'exact')}
       ${measurementLine(clearLogo.x - clearPx, clearLogo.y - clearPx - 38, clearLogo.x, clearLogo.y - clearPx - 38, `${clear}X`, clearLogo.x - clearPx / 2, clearLogo.y - clearPx - 55)}
       ${measurementLine(clearLogo.x + clearLogo.width, clearLogo.y - clearPx - 38, clearLogo.x + clearLogo.width + clearPx, clearLogo.y - clearPx - 38, `${clear}X`, clearLogo.x + clearLogo.width + clearPx / 2, clearLogo.y - clearPx - 55)}
       <text x="1070" y="1535" fill="${MUTED}" font-size="22">SAFE AREA</text>
@@ -529,7 +526,15 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
     )
   });
 
-  // 09 Minimum size
+  // 09 Minimum size — both examples use one explicitly labelled diagram scale.
+  const minLayout=minimumSizeLayout(project.logo,project.rules.minimumPrintMm,project.rules.minimumDigitalPx);
+  const printMark=placeMeasuredLogo(project.logo,1477.5,980,minLayout.printWidth);
+  const digitalMark=placeMeasuredLogo(project.logo,2410,980,minLayout.digitalWidth);
+  const minimumExample=(mark:ReturnType<typeof placeMeasuredLogo>,value:string)=> {
+    const v=mark.visual,p=mark.viewport,y=v.y+v.height+45;
+    return logo(project.logo,p.x,p.y,p.width,p.height,lightBackgroundLogoVariant(project.logo),'exact')+
+      measurementLine(v.x,y,v.x+v.width,y,value,v.x+v.width/2,y+50);
+  };
   add({
     id: '09-minimum-size',
     section: 'logo',
@@ -541,22 +546,18 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
       ${label('PRINT', 1080, 520)}
       <text x="1080" y="620" fill="${BLACK}" font-size="88" font-weight="700">${project.rules.minimumPrintMm} mm</text>
       <text x="1080" y="675" fill="${MUTED}" font-size="23">Minimum width for printed material</text>
-      ${logo(project.logo, 1195, 900, 565, 180, lightBackgroundLogoVariant(project.logo))}
-      <line x1="1195" y1="1135" x2="1760" y2="1135" stroke="${BLACK}" stroke-width="2"/>
-      <text x="1478" y="1185" fill="${MUTED}" font-size="22" text-anchor="middle">${project.rules.minimumPrintMm} mm</text>
+      ${minimumExample(printMark,`${project.rules.minimumPrintMm} mm`)}
 
       ${panel(1955, 460, 910, 900, '#FAFAFA', LINE)}
       ${label('DIGITAL', 2000, 520)}
       <text x="2000" y="620" fill="${BLACK}" font-size="88" font-weight="700">${project.rules.minimumDigitalPx} px</text>
       <text x="2000" y="675" fill="${MUTED}" font-size="23">Minimum width for digital interface</text>
-      ${logo(project.logo, 2120, 900, 580, 180, lightBackgroundLogoVariant(project.logo))}
-      <line x1="2120" y1="1135" x2="2700" y2="1135" stroke="${BLACK}" stroke-width="2"/>
-      <text x="2410" y="1185" fill="${MUTED}" font-size="22" text-anchor="middle">${project.rules.minimumDigitalPx} px</text>
+      ${minimumExample(digitalMark,`${project.rules.minimumDigitalPx} px`)}
 
       <rect x="1035" y="1400" width="1830" height="150" fill="${SOFT}"/>
       <text x="1075" y="1455" fill="${MUTED}" font-size="21">CHECK</text>
       <text x="1075" y="1505" fill="${BLACK}" font-size="27" font-weight="600">세부 형태가 뭉개지거나 식별성이 떨어지면 로고를 단순화하지 말고 사용 크기를 확대합니다.</text>
-      <text x="1075" y="1545" fill="${MUTED}" font-size="20">NOT TO SCALE · Diagram enlarged for visibility. Verify the actual printed or digital dimensions.</text>`
+      <text x="1075" y="1545" fill="${MUTED}" font-size="20">DIAGRAM SCALE ${minLayout.magnification.toFixed(2)}× · CSS 96 px/in reference only. Verify actual output dimensions.</text>`
     )
   });
 
