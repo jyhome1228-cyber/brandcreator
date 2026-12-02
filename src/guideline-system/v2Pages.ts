@@ -1,5 +1,6 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
+import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
 
 export const CORE_ITEMS = [
   ['Primary Logo','기본 로고와 사용 원칙'],
@@ -73,31 +74,12 @@ const wrapCopy = (value:string,maxUnits:number,maxLines:number):string[] => {
   return result.slice(0,maxLines);
 };
 const guide = (project:BrandProject,title:string,subtitle:string,content:string):string => `<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 2970 2100"><rect width="2970" height="2100" fill="#fff"/>${fittedText(title,110,140,880,75,editorialInk(project.colors.primary),700)}${fittedText(subtitle,1120,140,1720,31,'#555555',500)}<path d="M110 215H2860" stroke="#D6D6D6" stroke-width="3"/>${content}<path d="M110 1900H2860" stroke="#D6D6D6" stroke-width="3"/>${fittedText(project.englishName || project.name,110,1965,1080,28,'#666666')}<text x="2860" y="1965" text-anchor="end" font-family="Arial,sans-serif" font-size="24" fill="#888">BRAMER · BRAND GUIDELINES</text></svg>`;
-function visibleLogoBox(asset: LogoAsset) {
-  const canvas = asset.viewBox;
-  const measured = asset.analysis?.geometry?.visualBounds;
-  if (!measured || !Number.isFinite(measured.width) || !Number.isFinite(measured.height) ||
-      measured.width <= 0 || measured.height <= 0) return canvas;
-  const epsilon = Math.max(canvas.width, canvas.height) * 0.002;
-  if (measured.x < canvas.x - epsilon || measured.y < canvas.y - epsilon ||
-      measured.x + measured.width > canvas.x + canvas.width + epsilon ||
-      measured.y + measured.height > canvas.y + canvas.height + epsilon) return canvas;
-  // Retain a small optical margin; remove only unnecessary source-artboard padding.
-  const pad = Math.max(measured.width, measured.height) * 0.025;
-  const left = Math.max(canvas.x, measured.x - pad);
-  const top = Math.max(canvas.y, measured.y - pad);
-  const right = Math.min(canvas.x + canvas.width, measured.x + measured.width + pad);
-  const bottom = Math.min(canvas.y + canvas.height, measured.y + measured.height + pad);
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:string):string => {
+const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:string,mode:LogoFitMode='standard'):string => {
   const asset:LogoAsset|null=project.logo;
   if (!asset) return `<text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" font-size="36" fill="#888">SVG 로고 업로드 필요</text>`;
   const v=visibleLogoBox(asset);
-  const ratio=v.width/v.height;
-  const fitW=Math.min(w,h*ratio), fitH=fitW/ratio;
-  const ox=x+(w-fitW)/2,oy=y+(h-fitH)/2;
+  const frame=fitLogoFrame(asset,{x,y,width:w,height:h},mode);
+  const fitW=frame.width,fitH=frame.height,ox=frame.x,oy=frame.y;
   // Keep the original artwork on light pages unless every detected logo
   // color is too pale to read there. Do not turn a multicolor logo monochrome
   // merely because one secondary color is light.
@@ -257,7 +239,7 @@ function clearSpaceDetailPage(project:BrandProject):GuidelinePage {
     const lx=x+215,ly=y+175,space=rule*logoH;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FAFAFA" stroke="#E3E3E3" stroke-width="3"/>
       <rect x="${lx-space}" y="${ly-space}" width="${logoW+space*2}" height="${logoH+space*2}" fill="none" stroke="#93B7C8" stroke-dasharray="13 9" stroke-width="3"/>
-      ${logo(project,lx,ly,logoW,logoH)}
+      ${logo(project,lx,ly,logoW,logoH,undefined,'exact')}
       ${blocked?`<rect x="${lx+logoW+space-75}" y="${ly+80}" width="105" height="145" fill="#B95151" opacity=".8"/>`:''}
       ${fittedText(blocked?'NOT ALLOWED · 침범':'ALLOWED · 여백 확보',x+45,y+h-65,1030,35,blocked?'#B95151':'#252525',600)}`;
   };
