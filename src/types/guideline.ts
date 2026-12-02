@@ -62,7 +62,14 @@ export interface LogoAsset {
   analysis: LogoAnalysis;
 }
 
+export interface ApplicationOptions {
+  cardOrientation: 'horizontal' | 'vertical';
+  cardColor: 'primary' | 'secondary' | 'accent' | 'white' | 'black';
+  cardLogoPosition: 'center' | 'top-left';
+}
+
 export interface BrandProject {
+  applicationOptions?: Partial<ApplicationOptions>;
   contact?: {
     personName: string;
     position: string;
