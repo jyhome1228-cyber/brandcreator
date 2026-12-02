@@ -40,7 +40,7 @@ const inkOn = (color:string):string => {
   if (luminance(color) <= 0.25 && contrastRatio(color,'#FFFFFF') >= 3) return '#FFFFFF';
   return contrastRatio(color,'#111111')>=contrastRatio(color,'#FFFFFF')?'#111111':'#FFFFFF';
 };
-const editorialInk = (primary:string):string => contrastRatio(primary,'#FFFFFF')>=3?hex(primary):'#242424';
+const editorialInk = (primary:string):string => contrastRatio(primary,'#FFFFFF')>=4.5?hex(primary):'#242424';
 /** Fit a single label within its design box without changing the user's value. */
 const fittedText = (value:string,x:number,y:number,maxWidth:number,fontSize:number,fill:string,weight=400):string => {
   const v=String(value||'').trim();
@@ -313,15 +313,15 @@ export function generateV2Pages(project:BrandProject):GuidelinePage[] {
       <rect x="1580" y="380" width="1220" height="590" fill="#FAFAFA" stroke="#E6E6E6" stroke-width="2"/>
       <rect x="150" y="1020" width="1220" height="590" fill="#FAFAFA" stroke="#E6E6E6" stroke-width="2"/>
       <rect x="1580" y="1020" width="1220" height="590" fill="#E7E7E7" stroke="#D7D7D7" stroke-width="2"/>
-      ${logo(project,365,505,800,260)}
-      <g transform="rotate(14 2180 650)">${logo(project,1770,505,800,260)}</g>
-      <g transform="translate(-400 200) scale(1.55 .72)">${logo(project,365,1150,800,260)}</g>
-      ${logo(project,1770,1150,800,260,'#FFFFFF')}
+      ${logo(project,460,525,600,220)}
+      <g transform="rotate(10 2190 635)">${logo(project,1890,525,600,220)}</g>
+      <g transform="translate(760 1275) scale(1.24 .80) translate(-760 -1275)">${logo(project,460,1165,600,220)}</g>
+      ${logo(project,1890,1165,600,220,'#FFFFFF')}
       ${fittedText('DO · KEEP ORIGINAL',195,875,1130,32,'#242424',600)}
       ${fittedText("DON'T · ROTATE",1625,875,1130,32,'#B04343',600)}
       ${fittedText("DON'T · DISTORT",195,1515,1130,32,'#B04343',600)}
       ${fittedText("DON'T · LOW CONTRAST",1625,1515,1130,32,'#B04343',600)}
-      ${note('오른쪽·아래 예시는 의도적으로 잘못 적용한 로고입니다. 형태·비례·시인성을 점검하세요.',1770)}`,
+      ${note('회전·왜곡·낮은 대비는 의도적인 금지 사례입니다. 정상 로고의 형태와 비례를 유지하세요.',1770)}`,
     'logo','v2-05-incorrect-usage');
   const contrastPage=reviewPage(project,'Color Contrast','배경 대비 확인',
     [project.colors.primary,project.colors.secondary,project.colors.accent,'#FFFFFF','#111111'].map((bg,i)=>{
