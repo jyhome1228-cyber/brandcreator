@@ -10,24 +10,24 @@ type LandingProps = { onStart: () => void; onManifesto: () => void };
 const audiences = [
   {
     key: 'designer', audience: '브랜드 디자이너',
-    titleTop: '로고는 완성했는데,', titleBottom: '가이드라인 전달이 막막하다면.',
-    enTop: 'Your logo is ready.', enBottom: 'Your guidelines should be too.',
-    enDescription: 'Create, edit, and deliver brand guidelines with ease.',
-    description: '디자인 이후 가이드라인의 제작과 편집, 전달 과정을 더 편리하게 이어갈 수 있도록 돕습니다.',
+    titleTop: '로고 디자인을 마쳤다면,', titleBottom: '가이드라인까지 완성하세요.',
+    enTop: 'Your logo is ready.', enBottom: 'Now create its guidelines.',
+    enDescription: 'Generate, refine and export brand guidelines.',
+    description: '반복되는 가이드라인 제작을 줄이고, 로고 사용 규정부터 명함까지 한 번에 정리하세요.',
   },
   {
     key: 'brand', audience: '브랜드 운영 기업',
-    titleTop: '로고는 있는데,', titleBottom: '브랜드 기준이 없다면.',
-    enTop: 'Have a logo,', enBottom: 'but no brand standards?',
-    enDescription: 'Build consistent rules for logos, colors, typography, and applications.',
-    description: '브랜드 운영에 필요한 로고 사용 규정, 컬러, 서체와 응용 기준을 쉽고 체계적으로 정리합니다.',
+    titleTop: '로고가 있다면,', titleBottom: '브랜드의 기준을 만들어 보세요.',
+    enTop: 'Already have a logo?', enBottom: 'Define your brand standards.',
+    enDescription: 'Keep your logo, colors, typography and stationery consistent.',
+    description: '로고, 컬러, 서체의 사용 기준을 정리하고 팀과 공유하세요.',
   },
 ] as const;
 
 const bramerSampleBase: BrandProject = {
   name: '브레이머',
   englishName: 'BRAMER',
-  description: 'BRAMER는 로고를 완성한 이후에도 브랜드가 일관된 모습으로 사용될 수 있도록 돕는 브랜드 가이드라인 제작 솔루션입니다. 로고의 비례와 보호 공간, 최소 사용 크기부터 컬러와 타이포그래피, 명함과 공식 서식에 이르기까지 다양한 제작 기준을 하나의 문서로 정리합니다. 디자이너는 반복적인 문서 작업을 줄이고 브랜드 운영자는 명확한 기준을 공유할 수 있습니다. BRAMER는 디자인 결과물이 실제 업무와 다양한 접점에서 지속적으로 활용되도록 돕는 체계적인 제작 환경을 지향합니다.',
+  description: 'BRAMER는 로고를 완성한 이후에도 브랜드가 일관된 모습으로 사용될 수 있도록 돕는 브랜드 가이드라인 제작 도구입니다. 로고의 비례와 보호 공간, 최소 사용 크기부터 컬러와 타이포그래피, 명함과 공식 서식에 이르기까지 다양한 제작 기준을 하나의 문서로 정리합니다. 디자이너는 반복적인 문서 작업을 줄이고 브랜드 운영자는 명확한 기준을 공유할 수 있습니다. BRAMER는 디자인 결과물이 실제 업무와 다양한 접점에서 지속적으로 활용되도록 돕는 체계적인 제작 환경을 지향합니다.',
   slogan: 'From Logo to Brand Standards.',
   year: '2026',
   logo: null,
@@ -161,7 +161,7 @@ function GuidelinePreview({ english }: { english: boolean }) {
         <section className="bramer-preview-overview" aria-label={english ? 'Complete guideline gallery' : '전체 브랜드 가이드라인 보기'}>
           <div className="bramer-preview-overview-head">
             <span>{english ? 'BRAMER BRAND GUIDELINES' : 'BRAMER 브랜드 가이드라인'}</span>
-            <span>{String(pages.length).padStart(2, '0')} {english ? 'PAGES' : 'PAGES'}</span>
+            <span>{String(pages.length).padStart(2, '0')} {english ? 'PAGES' : '페이지'}</span>
           </div>
           {pages.length ? (
             <div className="bramer-preview-gallery">
@@ -290,7 +290,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
           <div className={`bramer-hero-image ${audiences[audienceIndex].key === 'designer' ? 'bramer-hero-image-right' : 'bramer-hero-image-left'}`}/>
         </div>
         <div className="bramer-home-hero-content" data-reveal>
-          <p className="bramer-home-overline">{tr("브랜드 가이드라인 제작 솔루션","BRAND GUIDELINE CREATION SOLUTION")}</p>
+          <p className="bramer-home-overline">{tr("브랜드 가이드라인 제작 도구","BRAND GUIDELINE CREATOR")}</p>
           <div className="bramer-hero-rotation" aria-label="기업과 디자이너를 위한 서비스 소개"
             onMouseEnter={() => setRollPaused(true)}
             onMouseLeave={() => setRollPaused(false)}
@@ -310,39 +310,40 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
             </div>
           </div>
           <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("무료로 사용하기","Start for free")}</button>
-          <button type="button" className="bramer-hero-tech-link" onClick={onManifesto}>{tr("BRAMER 기술 살펴보기","Explore the system")}</button>
+          <p className="bramer-start-note">{tr("회원가입 없이 바로 시작","No sign-up required")}</p>
+          <button type="button" className="bramer-hero-tech-link" onClick={onManifesto}>{tr("제작 원리 살펴보기","How BRAMER works")}</button>
         </div>
       </section>
 
       <section className="bramer-home-preview-section" id="preview">
         <div className="bramer-home-section-heading" data-reveal>
-          <h2>{tr("로고 디자인만 있다면, 브랜드 가이드라인이 뚝딱.","A logo is all you need to start.")}</h2>
-          <p>{tr("로고부터 브랜드의 사용 규칙과 응용 디자인까지, 한눈에 확인하세요.","Explore the complete brand guideline, from your logo to everyday applications.")}</p>
+          <h2>{tr("로고만 있다면, 가이드라인이 뚝딱.","Start with a logo. Create brand guidelines.")}</h2>
+          <p>{tr("17개 제작 항목, 기본 26페이지. 실제 생성되는 가이드라인을 미리 확인하세요.","Preview the generated guideline: 17 core items across 26 pages.")}</p>
         </div>
         <GuidelinePreview english={en}/>
       </section>
 
       <section className="bramer-home-steps-section" id="how">
         <div className="bramer-home-section-heading" data-reveal>
-          <span className="bramer-section-eyebrow">HOW IT WORKS / 01</span>
-          <h2>{tr("어렵지 않게, 순서대로.","Simple steps, clear results.")}</h2>
-          <p>{tr("세 단계로 명확하게 완성하세요.","Three clear steps. One consistent brand.")}</p>
+          
+          <h2>{tr("가이드라인 제작 방법","How to create your guidelines")}</h2>
+          <p>{tr("브랜드 정보 입력부터 파일 저장까지.","From brand information to file export.")}</p>
         </div>
         <div className="bramer-home-process" data-reveal>
           <div className="bramer-process-list">
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>01</span></div>
-              <div className="bramer-process-copy"><h3>{tr('브랜드의 시작을 등록합니다.','Start with your brand.')}</h3><p>{tr('브랜드명과 SVG 로고를 입력하세요. 컬러와 서체를 더하면 브랜드의 기본 정보가 완성됩니다.','Upload an SVG logo and enter your brand name. Add colors and typography to establish the foundation.')}</p></div>
+              <div className="bramer-process-copy"><h3>{tr('브랜드 정보 입력','Enter brand information')}</h3><p>{tr('브랜드명을 입력하고 SVG 로고를 올려 주세요. 컬러와 서체도 선택할 수 있습니다.','Enter your brand name, upload an SVG logo and choose your colors and fonts.')}</p></div>
               <div className="bramer-process-graphic bramer-process-graphic-logo" aria-hidden="true"><span>BRAND.</span><i/></div>
             </article>
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>02</span></div>
-              <div className="bramer-process-copy"><h3>{tr('브랜드의 사용 기준을 정리합니다.','Define consistent standards.')}</h3><p>{tr('로고의 비례와 보호 공간, 최소 크기와 컬러 규칙을 확인하고 필요한 기준을 조정하세요.','Review logo proportions, clear space, minimum sizes and color rules, then refine them as needed.')}</p></div>
+              <div className="bramer-process-copy"><h3>{tr('사용 규정 확인','Review usage rules')}</h3><p>{tr('자동으로 제안된 로고 보호 공간과 최소 크기를 확인하고 조정하세요.','Review and adjust suggested logo clear space and minimum sizes.')}</p></div>
               <div className="bramer-process-graphic bramer-process-graphic-grid" aria-hidden="true"><span>B.</span><i/></div>
             </article>
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>03</span></div>
-              <div className="bramer-process-copy"><h3>{tr('하나의 가이드라인으로 완성합니다.','Create and deliver your guideline.')}</h3><p>{tr('17개 제작 항목과 응용 디자인을 하나의 문서로 검토하고 PDF 또는 SVG로 내보내세요.','Review 17 core items and applications in one document, then export to PDF or SVG.')}</p></div>
+              <div className="bramer-process-copy"><h3>{tr('가이드라인 저장','Export your guidelines')}</h3><p>{tr('완성된 페이지를 확인하고 필요한 항목을 선택해 PDF 또는 SVG로 저장하세요.','Review the pages, select what you need and export to PDF or SVG.')}</p></div>
               <div className="bramer-process-graphic bramer-process-graphic-pages" aria-hidden="true"><i/><i/><i/><span>GUIDELINES</span></div>
             </article>
           </div>
@@ -350,46 +351,46 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
       </section>
 
       <section className="bramer-home-last-section" data-reveal>
-        <h2>{tr("브랜드의 기준을 만들어볼까요?","Ready to define your brand standards?")}</h2>
-        <p>{tr("로고에서 시작해, 브랜드를 더 일관되게.","Start with your logo. Build a consistent brand.")}</p>
-        <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("지금 시작하기","Start now")}</button>
+        <h2>{tr("브랜드 가이드라인을 만들어 보세요.","Create your brand guidelines.")}</h2>
+        <p>{tr("회원가입 없이 무료로 시작할 수 있습니다.","Start for free, without signing up.")}</p>
+        <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("무료로 사용하기","Start for free")}</button>
       </section>
 <section className="bramer-help-section" id="help" aria-labelledby="bramer-help-heading">
       <div className="bramer-help-inner">
         <div className="bramer-home-section-heading">
-          <span className="bramer-section-eyebrow">HELP & RESOURCES / 02</span>
-          <h2 id="bramer-help-heading">{tr("이용하면서 궁금한 점이 있나요?","Need help getting started?")}</h2>
-          <p>{tr("준비할 자료부터 파일 저장까지, 자주 묻는 내용을 모았어요.","Find answers about preparing assets and saving your files.")}</p>
+          
+          <h2 id="bramer-help-heading">{tr("이용 안내","Getting started")}</h2>
+          
         </div>
         <div className="bramer-help-grid">
           <article id="resources">
             <h3>{tr('준비할 자료','What to prepare')}</h3>
-            <p>{tr('브랜드명과 SVG 로고를 먼저 준비해 주세요. 브랜드 컬러, 서체, 소개 문구, 담당자 연락처를 준비하면 명함·서식 제작에도 활용할 수 있어요.','Prepare your brand name and SVG logo. Brand colors, fonts, descriptions, and contact details can also be used in stationery designs.')}</p>
+            <p>{tr('브랜드명과 SVG 로고를 준비해 주세요. 명함을 만들려면 연락처도 입력할 수 있습니다.','Prepare your brand name and SVG logo. Add contact details for business cards.')}</p>
             <a href="#/guide">{tr('업종별 가이드 보기','View industry guide')}</a>
           </article>
           <article id="data-info">
             <h3>{tr('프로젝트 저장과 불러오기','Saving your projects')}</h3>
-            <p>{tr('작업은 현재 브라우저에 저장됩니다. 다른 기기와 자동으로 동기화되지는 않으니 저장된 자료를 정기적으로 확인해 주세요.','Projects are stored in this browser and are not synced across devices.')}</p>
-            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('바로 사용하기','Start using BRAMER')}</button>
+            <p>{tr('프로젝트는 현재 브라우저에 저장됩니다. 다른 기기에서 사용하려면 프로젝트를 백업해 주세요.','Projects are saved in this browser. Back up your project to use it on another device.')}</p>
+            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button>
           </article>
           <article id="privacy-info">
             <h3>{tr('파일 이용 안내','How files are handled')}</h3>
-            <p>{tr('입력한 브랜드 자료는 브라우저에서 가이드라인을 구성하는 데 사용됩니다. 별도의 계정 및 클라우드 저장 기능은 현재 제공하지 않아요.','Your brand information is processed in your browser. Account-based cloud storage is not yet available.')}</p>
-            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('무료 체험 시작하기','Start free trial')}</button>
+            <p>{tr('로고와 브랜드 정보는 브라우저에서 처리합니다. 이용 통계는 익명 계정으로 집계합니다.','Logo and brand information are processed in your browser. Usage statistics use anonymous accounts.')}</p>
+            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button>
           </article>
         </div>
         <section className="bramer-tech-section bramer-tech-editorial" id="technology" aria-labelledby="bramer-tech-title">
-          <span className="bramer-section-eyebrow">BRAMER / THE SYSTEM</span>
-          <h3 id="bramer-tech-title">{tr('브랜드를 위한 정교한 시스템.','A system for every brand.')}</h3>
-          <p>{tr('로고에서 가이드라인까지. BRAMER의 기술과 설계 기준을 살펴보세요.','Explore the technology behind BRAMER.')}</p>
+          
+          <h3 id="bramer-tech-title">{tr('가이드라인 생성 원리','How guidelines are generated')}</h3>
+          <p>{tr('SVG 분석과 사용 규정 추천에 적용되는 기준을 확인하세요.','Learn how SVG analysis and usage recommendations work.')}</p>
           <button type="button" className="bramer-tech-open-docs" onClick={onManifesto}>{tr('기술과 설계 원칙 자세히 보기','Explore the technology')}</button>
         </section>
         <div className="bramer-help-faq" id="faq">
           <h3>{tr('자주 묻는 질문','Frequently asked questions')}</h3>
-          <details><summary>{tr('어떤 로고 파일을 업로드해야 하나요?','What logo file should I upload?')}</summary><p>{tr('SVG는 로고의 형태와 크기를 유지하는 벡터 파일이에요. Illustrator AI 원본만 있다면 Illustrator에서 파일 → 다른 이름으로 저장 → 파일 형식 SVG를 선택하세요. 저장한 SVG를 Bramer에 업로드하면 됩니다.','Upload an SVG vector file. In Illustrator, use Save As and select SVG, then upload that file to BRAMER.')}</p></details>
-          <details><summary>{tr('업종별 추천 항목을 수정할 수 있나요?','Can I customize industry recommendations?')}</summary><p>{tr('업종별로 필요한 사용 기준을 참고할 수 있으며, 기본 가이드라인 구성은 동일하게 제공됩니다.','Explore recommendations for different industries. The core guideline structure remains consistent.')}</p></details>
+          <details><summary>{tr('어떤 로고 파일을 업로드해야 하나요?','What logo file should I upload?')}</summary><p>{tr('SVG 파일을 올려 주세요. AI 파일은 Illustrator에서 다른 이름으로 저장을 선택하고 SVG 형식으로 저장하면 됩니다.','Upload an SVG vector file. In Illustrator, use Save As and select SVG, then upload that file to BRAMER.')}</p></details>
+          <details><summary>{tr('업종에 따라 결과물이 달라지나요?','Does the output vary by industry?')}</summary><p>{tr('업종별 권장 기준은 다르지만 기본 17개 제작 항목은 동일합니다.','Industry recommendations differ, but the 17 core guideline items remain the same.')}</p></details>
           <details><summary>{tr('완성한 가이드라인은 어떻게 저장하나요?','How do I save my guideline?')}</summary><p>{tr('페이지별 SVG, 전체 SVG 또는 PDF로 내보낼 수 있습니다. 프로젝트는 현재 브라우저에 저장됩니다.','Export individual SVGs, a complete SVG set, or a PDF. Projects are stored in this browser.')}</p></details>
-          <details><summary>{tr('모든 가이드라인이 자동으로 완성되나요?','Is everything generated automatically?')}</summary><p>{tr('로고·컬러·서체와 기본 응용 디자인을 생성합니다. 브랜드 스토리·슬로건·연락처는 직접 입력해야 하며, 사진과 모션은 자동 생성하지 않습니다.','BRAMER generates core logo, color, typography, and application pages. You must supply your own story, slogan, and contact details. Photos and motion are not generated.')}</p></details>
+          <details><summary>{tr('모든 가이드라인이 자동으로 완성되나요?','Is everything generated automatically?')}</summary><p>{tr('로고 사용 규정과 컬러·서체·응용 디자인을 생성합니다. 브랜드 소개와 슬로건, 연락처는 직접 입력해 주세요. 사진과 모션은 생성하지 않습니다.','BRAMER generates core logo, color, typography, and application pages. You must supply your own story, slogan, and contact details. Photos and motion are not generated.')}</p></details>
         </div>
       </div>
     </section>
