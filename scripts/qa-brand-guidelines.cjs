@@ -83,6 +83,27 @@ try{
       assert.ok(Math.abs(exact.width-frame.width)<1e-8 || Math.abs(exact.height-frame.height)<1e-8);
     }
   });
+  run('실측 로고 보호 공간과 최소 크기 규정 연동',()=>{
+    const {clearSpaceLayout,minimumSizeLayout,placeMeasuredLogo}=loadTs('src/guideline-system/logoLayout.ts');
+    const frame={x:100,y:100,width:860,height:450};
+    for(const kind of ['wide','tall','compact','white','multi','padded']){
+      const p=fixture(kind);
+      for(const rule of [.1,.25,1,2]){
+        const result=clearSpaceLayout(p.logo,frame,rule),b=result.protected,v=result.visual;
+        assert.ok(Math.abs(result.space-v.height*rule)<1e-8);
+        assert.ok(b.x>=frame.x-1e-8&&b.y>=frame.y-1e-8);
+        assert.ok(b.x+b.width<=frame.x+frame.width+1e-8&&b.y+b.height<=frame.y+frame.height+1e-8);
+      }
+      const a=minimumSizeLayout(p.logo,10,40),b=minimumSizeLayout(p.logo,5,40);
+      assert.ok(Math.abs(a.printWidth/a.digitalWidth-10*96/(40*25.4))<1e-8);
+      assert.ok(Math.abs(b.printWidth/b.digitalWidth-5*96/(40*25.4))<1e-8);
+      const mark=placeMeasuredLogo(p.logo,100,100,a.printWidth);
+      assert.ok(mark.visual.height<=270+1e-8);
+      p.rules.clearSpace=2;
+      assert.ok(generateV2Pages(p).find(x=>x.id==='08-clear-space-2').svg.includes('2.00X'));
+      assert.ok(generateV2Pages(p).find(x=>x.id==='09-minimum-size').svg.includes('DIAGRAM SCALE'));
+    }
+  });
   run('17개 항목 정의와 중복 확인',()=>{
     assert.equal(CORE_ITEMS.length,17);
     assert.equal(new Set(CORE_ITEMS.map(item=>item[0])).size,17);
