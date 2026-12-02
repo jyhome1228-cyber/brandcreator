@@ -1,6 +1,6 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
-import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
+import { visibleLogoBox, fitLogoFrame, clearSpaceLayout, type LogoFitMode } from './logoLayout';
 import { safeHex as hex, contrastRatio, inkOn, editorialInk, secondaryInk } from './colorContrast';
 
 export const CORE_ITEMS = [
@@ -220,12 +220,14 @@ function gridDetailPage(project:BrandProject):GuidelinePage {
 function clearSpaceDetailPage(project:BrandProject):GuidelinePage {
   const rule=Math.max(0.1,Math.min(2,project.rules.clearSpace||0.25));
   const card=(x:number,y:number,blocked:boolean)=>{
-    const w=1120,h=655, logoW=690,logoH=210;
-    const lx=x+215,ly=y+175,space=rule*logoH;
+    const w=1120,h=655;
+    const layout=clearSpaceLayout(project.logo,{x:x+130,y:y+75,width:w-260,height:450},rule);
+    const v=layout.visual,p=layout.viewport,b=layout.protected;
+    const intrusion=Math.min(60,layout.space*.7);
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#FAFAFA" stroke="#E3E3E3" stroke-width="3"/>
-      <rect x="${lx-space}" y="${ly-space}" width="${logoW+space*2}" height="${logoH+space*2}" fill="none" stroke="#93B7C8" stroke-dasharray="13 9" stroke-width="3"/>
-      ${logo(project,lx,ly,logoW,logoH,undefined,'exact')}
-      ${blocked?`<rect x="${lx+logoW+space-75}" y="${ly+80}" width="105" height="145" fill="#B95151" opacity=".8"/>`:''}
+      <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="none" stroke="#93B7C8" stroke-dasharray="13 9" stroke-width="3"/>
+      ${logo(project,p.x,p.y,p.width,p.height,undefined,'exact')}
+      ${blocked?`<rect x="${b.x+b.width-intrusion}" y="${v.y+v.height*.25}" width="105" height="${Math.min(145,Math.max(24,v.height*.5))}" fill="#B95151" opacity=".8"/>`:''}
       ${fittedText(blocked?'NOT ALLOWED · 침범':'ALLOWED · 여백 확보',x+45,y+h-65,1030,35,blocked?'#B95151':'#252525',600)}`;
   };
   return reviewPage(project,'Clear Space Detail','보호 공간 사용 예시',
