@@ -62,6 +62,27 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bramer-phase1-'));
 let checks=0, count=0;
 const run=(title,cb)=>{ cb();checks++;console.log('PASS',title); };
 try{
+  run('공통 로고 배치의 비율, 최대 점유율, 중앙 정렬 및 원본 단위 독립성',()=>{
+    const {fitLogoFrame,visibleLogoBox}=loadTs('src/guideline-system/logoLayout.ts');
+    const frame={x:100,y:200,width:1000,height:600};
+    for(const kind of ['wide','tall','compact','white','multi','padded']){
+      const asset=fixture(kind).logo;
+      const crop=visibleLogoBox(asset);
+      const fitted=fitLogoFrame(asset,frame);
+      assert.ok(fitted.width<=frame.width*.86+1e-8 && fitted.height<=frame.height*.86+1e-8);
+      assert.ok(Math.abs(fitted.width/fitted.height-crop.width/crop.height)<1e-8);
+      assert.ok(Math.abs(fitted.x+fitted.width/2-frame.x-frame.width/2)<1e-8);
+      assert.ok(Math.abs(fitted.y+fitted.height/2-frame.y-frame.height/2)<1e-8);
+      const scaleBox=b=>Object.fromEntries(Object.entries(b).map(([k,v])=>[k,v*10000]));
+      const large=JSON.parse(JSON.stringify(asset));
+      large.viewBox=scaleBox(large.viewBox);
+      large.analysis.geometry.visualBounds=scaleBox(large.analysis.geometry.visualBounds);
+      const resized=fitLogoFrame(large,frame);
+      for(const key of ['x','y','width','height'])assert.ok(Math.abs(resized[key]-fitted[key])<1e-7);
+      const exact=fitLogoFrame(asset,frame,'exact');
+      assert.ok(Math.abs(exact.width-frame.width)<1e-8 || Math.abs(exact.height-frame.height)<1e-8);
+    }
+  });
   run('17개 항목 정의와 중복 확인',()=>{
     assert.equal(CORE_ITEMS.length,17);
     assert.equal(new Set(CORE_ITEMS.map(item=>item[0])).size,17);
