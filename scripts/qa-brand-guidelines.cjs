@@ -118,6 +118,25 @@ try{
       }
     }
   });
+  run('명함 20가지 조합 및 응용 디자인 규격 일관성',()=>{
+    for(const cardOrientation of ['horizontal','vertical'])for(const cardColor of ['primary','secondary','accent','white','black'])for(const cardLogoPosition of ['center','top-left']){
+      const p=fixture('wide');p.applicationOptions={cardOrientation,cardColor,cardLogoPosition};
+      const vertical=cardOrientation==='vertical',w=vertical?50:90,h=vertical?90:50;
+      const front=generateBusinessCardSvg(p),back=generateBusinessCardSvg(p,true);
+      const bg=cardColor==='white'?'#FFFFFF':cardColor==='black'?'#111111':p.colors[cardColor];
+      for(const svg of [front,back]){
+        assert.ok(svg.includes('width="'+w+'mm" height="'+h+'mm"'));
+        assert.ok(!/NaN|Infinity/.test(svg));
+      }
+      assert.ok(front.includes('fill="'+bg+'"'));
+      const pages=generateV2Pages(p);
+      assert.equal(pages.length,26);
+      assert.ok(pages.find(x=>x.id==='v2-14-business-card').svg.includes(w+' × '+h+' mm'));
+      assert.ok(back.includes('test@example.com'));
+      for(const [side,svg] of [['front',front],['back',back]])fs.writeFileSync(path.join(tmp,'variant-'+cardOrientation+'-'+cardColor+'-'+cardLogoPosition+'-'+side+'.svg'),svg);
+      count+=2;
+    }
+  });
   run('17개 항목 정의와 중복 확인',()=>{
     assert.equal(CORE_ITEMS.length,17);
     assert.equal(new Set(CORE_ITEMS.map(item=>item[0])).size,17);
