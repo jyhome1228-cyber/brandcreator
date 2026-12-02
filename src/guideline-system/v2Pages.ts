@@ -1,3 +1,4 @@
+import { fittedLabel, fitParagraph, fitSize } from './textLayout';
 import { scopeSvg } from './svgScope';
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
@@ -29,36 +30,11 @@ export type ApplicationKey = 'businessCard' | 'logoSticker' | 'letterhead' | 'en
 export const APPLICATION_KEYS: ApplicationKey[] = ['businessCard','logoSticker','letterhead','envelope'];
 
 const esc = (s:string) => String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
-/** Fit a single label within its design box without changing the user's value. */
-const fittedText = (value:string,x:number,y:number,maxWidth:number,fontSize:number,fill:string,weight=400):string => {
-  const v=String(value||'').trim();
-  if(!v) return '';
-  const estimated=[...v].reduce((sum,ch)=>sum+(/[가-힣\u3040-\u30ff\u4e00-\u9fff]/u.test(ch)?1:/[A-Z0-9]/.test(ch)?.66:/\s/.test(ch)?.33:.53),0);
-  const size=Math.max(10,Math.min(fontSize,Math.floor(maxWidth/Math.max(1,estimated*1.08))));
-  return `<text x="${x}" y="${y}" font-family="Pretendard,Arial,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc(v)}</text>`;
-};
-const wrapCopy = (value:string,maxUnits:number,maxLines:number):string[] => {
-  const content=String(value||'').trim().replace(/\s+/g,' ');
-  if(!content)return [];
-  const units=(str:string)=>[...str].reduce((sum,ch)=>sum+(/[가-힣\u3040-\u30ff\u4e00-\u9fff]/u.test(ch)?2:1),0);
-  const result:string[]=[];
-  let current='';
-  const push=()=>{if(current.trim())result.push(current.trim());current='';};
-  for(const word of content.split(' ')){
-    const candidate=current?current+' '+word:word;
-    if(units(candidate)<=maxUnits){current=candidate;continue;}
-    if(current)push();
-    if(units(word)<=maxUnits){current=word;continue;}
-    // Break only when an individual token cannot fit within the text frame.
-    let part='';
-    for(const char of word){
-      if(part&&units(part+char)>maxUnits){current=part;push();part='';}
-      part+=char;
-    }
-    current=part;
-  }
-  push();
-  return result.slice(0,maxLines);
+const fittedText = fittedLabel;
+const paragraph=(value:string,x:number,y:number,width:number,height:number,maxSize:number,minSize:number,fill:string,weight=400)=>{
+ const layout=fitParagraph(value,width,height,maxSize,minSize,weight);
+ return layout.lines.map((line,i)=>fittedText(line,x,y+i*layout.leading,width,layout.size,fill,weight)).join('')+
+ (layout.overflow?fittedText('입력한 문구가 길어 일부를 생략했습니다. 제작 화면에서 문구를 줄여 주세요.',x,y+height,width,24,'#A13939'):'');
 };
 const guide = (project:BrandProject,title:string,subtitle:string,content:string):string => `<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 2970 2100" font-family="Pretendard,Arial,sans-serif">${'<rect width="2970" height="2100" fill="#fff"/>'}${documentHeader(project,title,subtitle)}${content}${documentFooter(project,title)}</svg>`;
 const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:string,mode:LogoFitMode='standard'):string => {
@@ -101,10 +77,13 @@ const cardArtwork=(project:BrandProject,back=false):string=>{
     return `<rect width="${w}" height="${h}" fill="${bg}"/>${mark}`;
   }
   const mark=vertical?logo(project,75,75,170,70):logo(project,690,75,135,65);
-  const textWidth=vertical?w-margin*2:595;
+  const textWidth=vertical?w-margin*2:575;
   const y=vertical?260:120;
   const fields=[c.phone,c.email,c.website,c.address].filter(v=>v?.trim());
-  const info=fields.map((value,i)=>fittedText(value,margin,y+(vertical?205:133)+i*(vertical?47:37),w-margin*2,vertical?25:25,'#333333')).join('');
+  const baseline=y+(vertical?205:133);
+  const rowHeight=fields.length?Math.min(vertical?64:40,(h-margin-12-baseline+25)/fields.length):40;
+  const contactSize=Math.min(25, ...fields.map(value=>fitSize(value,w-margin*2,25)));
+  const info=fields.map((value,i)=>fittedText(value,margin,baseline+i*rowHeight,w-margin*2,contactSize,'#333333')).join('');
   return `<rect width="${w}" height="${h}" fill="#FFFFFF"/>
     ${mark}
     ${fittedText(c.personName||'이름 입력 필요',margin,y,textWidth,vertical?45:52,'#151515',700)}
@@ -291,7 +270,7 @@ export function generateV2Pages(project:BrandProject):GuidelinePage[] {
   const important=project.slogan?.trim()||'슬로건을 입력해 주세요.';
   const message=reviewPage(project,'Brand Message','브랜드 슬로건과 메시지',
     `<text x="130" y="480" font-size="31" fill="#777" font-family="Pretendard,Arial,sans-serif">BRAND SLOGAN</text>
-      ${wrapCopy(important,53,3).map((line,i)=>fittedText(line,130,670+i*116,2610,78,editorialInk(project.colors.primary),650)).join('')}
+      ${paragraph(important,130,620,2610,460,78,36,editorialInk(project.colors.primary),650)}
       <path d="M130 1160H2830" stroke="#DFDFDF" stroke-width="3"/>
       <text x="130" y="1280" font-size="29" fill="#666" font-family="Pretendard,Arial,sans-serif">브랜드가 공식적으로 사용하는 문구를 입력하고 검토하세요.</text>
       ${project.slogan?.trim()?'':missing('슬로건')}`, 'verbal','v2-13-brand-message');
@@ -365,7 +344,7 @@ export function generateV2Pages(project:BrandProject):GuidelinePage[] {
       ${fittedText(project.name||project.englishName,130,610,2600,88,editorialInk(project.colors.primary),700)}
       ${fittedText(project.englishName||'',130,705,2600,33,'#777777')}
       <path d="M130 810H2830" stroke="#E2E2E2" stroke-width="3"/>
-      ${wrapCopy(project.description?.trim()||'브랜드 설명을 입력해 주세요.',66,7).map((line,i)=>fittedText(line,130,930+i*94,2600,39,'#242424')).join('')}
+      ${paragraph(project.description?.trim()||'브랜드 설명을 입력해 주세요.',130,930,2600,780,39,28,'#242424')}
       ${project.description?.trim()?'':missing('브랜드 소개')}`, 'intro','v2-12-brand-overview'),
     message,
     ...generateApplicationPages(project),
