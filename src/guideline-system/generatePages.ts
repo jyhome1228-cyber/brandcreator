@@ -1,3 +1,4 @@
+import { fittedLabel } from './textLayout';
 import { scopeSvg } from './svgScope';
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
@@ -276,8 +277,8 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
       <text x="105" y="760" fill="${coverFg}" font-size="260" font-weight="700">Guidelines</text>
       <line x1="105" y1="930" x2="2865" y2="930" stroke="${coverLine}" stroke-width="2"/>
       ${logo(project.logo, 105, 1420, 620, 190, coverFg)}
-      <text x="2200" y="1460" fill="${coverFg}" font-size="30" font-weight="600">${esc(englishName)}</text>
-      <text x="2200" y="1520" fill="${coverMuted}" font-size="23">${esc(project.slogan || 'Visual Identity System')}</text>
+      ${fittedLabel(englishName,2200,1460,665,30,coverFg,600)}
+      ${fittedLabel(project.slogan || 'Visual Identity System',2200,1520,665,23,coverMuted)}
       <text x="2200" y="1600" fill="${coverMuted}" font-size="20">VERSION 1.0 · ${esc(project.year)}</text>
     </svg>`
   });
@@ -724,8 +725,8 @@ export function generateGuidelinePages(project: BrandProject): GuidelinePage[] {
       <text x="105" y="170" fill="${coverMuted}" font-size="23">${esc(project.year)} · BRAND IDENTITY GUIDELINES</text>
       ${logo(project.logo, 105, 780, 820, 300, coverFg)}
       <line x1="105" y1="1540" x2="2865" y2="1540" stroke="${coverLine}" stroke-width="2"/>
-      <text x="105" y="1620" fill="${coverFg}" font-size="36" font-weight="700">${esc(englishName)}</text>
-      <text x="105" y="1680" fill="${coverMuted}" font-size="24">${esc(project.slogan || 'Visual Identity System')}</text>
+      ${fittedLabel(englishName,105,1620,2700,36,coverFg,700)}
+      ${fittedLabel(project.slogan || 'Visual Identity System',105,1680,2200,24,coverMuted)}
       <text x="2440" y="1680" fill="${coverMuted}" font-size="22">END · ${esc(project.year)}</text>
     </svg>`
   });
