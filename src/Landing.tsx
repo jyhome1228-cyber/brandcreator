@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type TouchEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent, type KeyboardEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
 import { parseLogoSvg } from './engines/svgParser';
 import { generateV2Pages } from './guideline-system/v2Pages';
 import { localizeGuidelinePages } from './guideline-system/localizeGuideline';
 import type { BrandProject } from './types/guideline';
-import {registerLocalBeta,verifyLocalBeta} from './betaLocalAccess';
-import { registerFirebaseBetaTester, verifyOwnFirebaseBetaTester } from './firebaseBetaRegistration';
 
-type LandingProps = { onStart: (newRegistration?: boolean) => void; onManifesto: () => void };
-type BetaForm = { name: string; phone: string; occupation: string };
-const initialBetaForm: BetaForm = { name: '', phone: '', occupation: '' };
+type LandingProps = { onStart: () => void; onManifesto: () => void };
 
 const audiences = [
   {
@@ -232,81 +228,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
   const [audienceIndex, setAudienceIndex] = useState(0);
   const [rollPaused, setRollPaused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [betaOpen, setBetaOpen] = useState(() => {
-    try {
-      const shouldOpen = sessionStorage.getItem('bramer-open-registration-v1') === '1';
-      if (shouldOpen) sessionStorage.removeItem('bramer-open-registration-v1');
-      return shouldOpen;
-    } catch { return false; }
-  });
-  const [betaMode, setBetaMode] = useState<'choice'|'register'|'login'>('register');
-  const [occupationOpen,setOccupationOpen] = useState(false);
-  const [loginForm,setLoginForm] = useState({name:'',phone:''});
-  const [submitting,setSubmitting] = useState(false);
-  const [betaForm, setBetaForm] = useState<BetaForm>(initialBetaForm);
-  const [agreed, setAgreed] = useState(false);
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [betaError, setBetaError] = useState('');
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const lastTrigger = useRef<HTMLElement | null>(null);
-  const openBeta = (event?: MouseEvent<HTMLButtonElement>, mode:'choice'|'register'|'login'='choice') => {
-    lastTrigger.current = event?.currentTarget ?? null;
-    setBetaError('');
-    setOccupationOpen(false);
-    setBetaMode(mode);
-    setBetaOpen(true);
-  };
-  const closeBeta = () => {
-    setBetaOpen(false);
-    setOccupationOpen(false);
-    requestAnimationFrame(() => lastTrigger.current?.focus());
-  };
-  const tryBeta = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting) return;
-    if (!betaForm.name.trim() || !/^\d{9,11}$/.test(betaForm.phone.replace(/\D/g,'')) || !betaForm.occupation) {
-      setBetaError(tr('성함, 연락처, 직업을 확인해 주세요.','Please check your name, phone number and occupation.'));
-      return;
-    }
-    if (!agreed) { setBetaError(tr('개인정보 이용 안내에 동의해 주세요.','Please agree to the privacy notice.')); return; }
-    setSubmitting(true);
-    setBetaError('');
-    try {
-      await registerFirebaseBetaTester(betaForm.name,betaForm.phone,betaForm.occupation);
-      await registerLocalBeta(betaForm.name,betaForm.phone,betaForm.occupation);
-      setBetaOpen(false);
-      onStart(true);
-    } catch (e) {
-      setBetaError(e instanceof Error?e.message:tr('등록 정보를 저장하지 못했습니다. 다시 시도해 주세요.','Registration could not be saved. Please try again.'));
-    } finally {setSubmitting(false);}
-  };
-  const tryLogin = async (event:FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting) return;
-    if (!loginForm.name.trim() || !loginForm.phone.trim()) {
-      setBetaError(tr('성함과 연락처를 입력해 주세요.','Enter your name and phone number.'));
-      return;
-    }
-    setSubmitting(true);
-    setBetaError('');
-    try {
-      if (await verifyLocalBeta(loginForm.name,loginForm.phone)) {
-        setBetaOpen(false);
-        onStart(false);
-        return;
-      }
-      const record = await verifyOwnFirebaseBetaTester(loginForm.name,loginForm.phone);
-      if (!record) {
-        setBetaError(tr('등록 정보와 일치하지 않습니다. 가입한 브라우저에서 다시 시도해 주세요.','Registration not found on this browser. Please sign in from the original browser.'));
-        return;
-      }
-      await registerLocalBeta(record.name,record.phone,record.occupation);
-      setBetaOpen(false);
-      onStart(false);
-    } catch (e) {
-      setBetaError(e instanceof Error?e.message:tr('등록 정보 확인에 실패했습니다.','Could not verify registration.'));
-    } finally {setSubmitting(false);}
-  };
+  const startUsing = () => { setMobileMenuOpen(false); onStart(); };
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onEscape = (event: globalThis.KeyboardEvent) => {
@@ -316,28 +238,10 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
     return () => window.removeEventListener('keydown', onEscape);
   }, [mobileMenuOpen]);
   useEffect(() => {
-    if (rollPaused || betaOpen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (rollPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const interval = window.setInterval(() => setAudienceIndex(index => (index + 1) % audiences.length), 4000);
     return () => window.clearInterval(interval);
-  }, [rollPaused, betaOpen]);
-  useEffect(() => {
-    if (!betaOpen) return;
-    const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const focusTimer = window.setTimeout(() => dialogRef.current?.focus(), 0);
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') closeBeta();
-      if (event.key === 'Tab') {
-        const controls = dialogRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled])');
-        if (!controls?.length) return;
-        const first = controls[0], last = controls[controls.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => { document.body.style.overflow = oldOverflow; window.clearTimeout(focusTimer); document.removeEventListener('keydown', onKeyDown); };
-  }, [betaOpen]);
+  }, [rollPaused]);
   useEffect(() => {
     const root = rootRef.current;
     if (!root || typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -365,7 +269,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
         </nav>
         <div className="bramer-site-actions">
           <div className="bramer-language-switch" aria-label="Language"><button type="button" className={!en ? "active" : ""} aria-pressed={!en} onClick={() => changeLanguage("ko")}>KO</button><span>/</span><button type="button" className={en ? "active" : ""} aria-pressed={en} onClick={() => changeLanguage("en")}>EN</button></div>
-          <button type="button" className="bramer-site-start" onClick={event => {setMobileMenuOpen(false);openBeta(event,'choice')}}>{tr("시작하기","Get started")}</button>
+          <button type="button" className="bramer-site-start" onClick={startUsing}>{tr("시작하기","Get started")}</button>
           <button type="button" className="bramer-mobile-menu-trigger" aria-label={mobileMenuOpen ? tr("메뉴 닫기","Close menu") : tr("메뉴 열기","Open menu")} aria-expanded={mobileMenuOpen} aria-controls="bramer-mobile-site-nav" onClick={() => setMobileMenuOpen(open => !open)}>
             <span/><span/>
           </button>
@@ -405,7 +309,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
                 onClick={() => setAudienceIndex(index)}/>)}
             </div>
           </div>
-          <button type="button" className="bramer-home-primary" onClick={event => openBeta(event,'register')}>{tr("베타 무료 체험하기","Try the beta for free")}</button>
+          <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("무료로 사용하기","Start for free")}</button>
           <button type="button" className="bramer-hero-tech-link" onClick={onManifesto}>{tr("BRAMER 기술 살펴보기","Explore the system")}</button>
         </div>
       </section>
@@ -448,7 +352,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
       <section className="bramer-home-last-section" data-reveal>
         <h2>{tr("브랜드의 기준을 만들어볼까요?","Ready to define your brand standards?")}</h2>
         <p>{tr("로고에서 시작해, 브랜드를 더 일관되게.","Start with your logo. Build a consistent brand.")}</p>
-        <button type="button" className="bramer-home-primary" onClick={openBeta}>{tr("지금 시작하기","Start now")}</button>
+        <button type="button" className="bramer-home-primary" onClick={startUsing}>{tr("지금 시작하기","Start now")}</button>
       </section>
 <section className="bramer-help-section" id="help" aria-labelledby="bramer-help-heading">
       <div className="bramer-help-inner">
@@ -466,12 +370,12 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
           <article id="data-info">
             <h3>{tr('프로젝트 저장과 불러오기','Saving your projects')}</h3>
             <p>{tr('작업은 현재 브라우저에 저장됩니다. 다른 기기와 자동으로 동기화되지는 않으니 저장된 자료를 정기적으로 확인해 주세요.','Projects are stored in this browser and are not synced across devices.')}</p>
-            <button type="button" className="bramer-help-link-button" onClick={event=>openBeta(event,'register')}>{tr('베타 등록하고 시작하기','Register for beta')}</button>
+            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('바로 사용하기','Start using BRAMER')}</button>
           </article>
           <article id="privacy-info">
             <h3>{tr('파일 이용 안내','How files are handled')}</h3>
             <p>{tr('입력한 브랜드 자료는 브라우저에서 가이드라인을 구성하는 데 사용됩니다. 별도의 계정 및 클라우드 저장 기능은 현재 제공하지 않아요.','Your brand information is processed in your browser. Account-based cloud storage is not yet available.')}</p>
-            <button type="button" className="bramer-help-link-button" onClick={event=>openBeta(event,'register')}>{tr('무료 체험 시작하기','Start free trial')}</button>
+            <button type="button" className="bramer-help-link-button" onClick={startUsing}>{tr('무료 체험 시작하기','Start free trial')}</button>
           </article>
         </div>
         <section className="bramer-tech-section bramer-tech-editorial" id="technology" aria-labelledby="bramer-tech-title">
@@ -505,70 +409,12 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
             <a href="#/technology" onClick={event=>{event.preventDefault();onManifesto()}}>{tr('설계와 기술','Design & technology')}</a>
           </div>
           <div className="bramer-footer-col"><h3>{tr('이용하기','Get started')}</h3>
-            <button type="button" className="bramer-footer-link-button" onClick={event=>openBeta(event,'register')}>{tr('베타 무료 체험','Free beta')}</button>
+            <button type="button" className="bramer-footer-link-button" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button>
             <span className="bramer-footer-company">NINEWORKS · 박재영</span>
           </div>
         </div>
         <div className="bramer-footer-bottom"><div><BramerLogo light /><span>{tr('브랜드 가이드라인 제작 서비스','Brand guideline creation service')}</span></div><small>© 2026 NINEWORKS</small></div>
       </div>
     </footer>
-    {betaOpen ? <div className="bramer-beta-overlay" onMouseDown={event => {if(event.target===event.currentTarget)closeBeta();}}>
-      <div className="bramer-beta-dialog bramer-beta-refined" role="dialog" aria-modal="true" aria-labelledby="bramer-beta-title" aria-describedby="bramer-beta-description" ref={dialogRef} tabIndex={-1}>
-        <button type="button" className="bramer-beta-close" aria-label={tr('닫기','Close')} onClick={closeBeta}>{tr('닫기','Close')}</button>
-        <div className="bramer-beta-label">BRAMER BETA</div>
-        {betaMode==='choice'?<>
-          <h2 id="bramer-beta-title">{tr('브레이머를 시작해 볼까요?','Let’s get started with BRAMER.')}</h2>
-          <p id="bramer-beta-description">{tr('새로운 가이드라인을 만들거나, 이 브라우저에 등록된 베타 정보를 이용해 다시 시작할 수 있습니다.','Create your first guideline or return using your beta registration on this browser.')}</p>
-          <div className="bramer-beta-choice">
-            <button type="button" onClick={()=>{setBetaError('');setBetaMode('register');}}><span><strong>{tr('새로 시작하기','Start new')}</strong><small>{tr('간단한 정보 등록 후 무료 체험','Register a few details to try it for free')}</small></span><span aria-hidden="true">→</span></button>
-            <button type="button" onClick={()=>{setBetaError('');setBetaMode('login');}}><span><strong>{tr('베타테스트 로그인','Beta login')}</strong><small>{tr('등록한 성함과 연락처로 다시 시작','Return with your registered name and phone')}</small></span><span aria-hidden="true">→</span></button>
-          </div>
-          <p className="bramer-beta-footnote">{tr('베타 로그인은 가입에 사용한 브라우저에서만 지원됩니다.','Beta login works only on the browser where you registered.')}</p>
-        </>:betaMode==='login'?<>
-          <h2 id="bramer-beta-title">{tr('베타테스트 로그인','Beta login')}</h2>
-          <p id="bramer-beta-description">{tr('등록할 때 사용한 성함과 연락처를 입력해 주세요.','Enter the name and phone number used during registration.')}</p>
-          <form className="bramer-beta-form bramer-auth-fields" onSubmit={tryLogin}>
-            <div className="bramer-beta-field-grid">
-              <label><span>{tr('성함','Name')}</span><input autoComplete="name" value={loginForm.name} maxLength={40} onChange={e=>setLoginForm(p=>({...p,name:e.target.value}))} required placeholder={tr('등록한 성함','Registered name')}/></label>
-              <label><span>{tr('연락처','Phone number')}</span><input autoComplete="tel" type="tel" value={loginForm.phone} maxLength={20} onChange={e=>setLoginForm(p=>({...p,phone:e.target.value}))} required placeholder="010-1234-5678"/></label>
-            </div>
-            <p className="bramer-beta-local-notice">{tr('로그인은 이 브라우저의 등록 정보 또는 동일한 익명 Firebase 계정을 확인합니다. 다른 기기에서는 로그인할 수 없습니다.','Login verifies registration in this browser or the same anonymous Firebase account. Other devices are not supported.')}</p>
-            {betaError?<p className="bramer-beta-error" role="alert">{betaError}</p>:null}
-            <button type="submit" className="bramer-beta-primary" disabled={submitting}>{tr('로그인하고 계속하기','Login and continue')}</button>
-          </form>
-          <button type="button" className="bramer-beta-back" onClick={()=>{setBetaMode('choice');setBetaError('')}}>{tr('이전으로','Back')}</button>
-        </>:<>
-          <h2 id="bramer-beta-title">{tr('브레이머를 무료로 체험하세요.','Explore BRAMER for free.')}</h2>
-          <p id="bramer-beta-description">{tr('성함과 연락처, 직업만 입력하면 시작할 수 있습니다. 처음 등록한 분께는 짧은 사용 안내가 제공됩니다.','Enter your name, phone number and occupation to begin. First-time registration includes a short introduction.')}</p>
-          <form className="bramer-beta-form" onSubmit={tryBeta}>
-            <div className="bramer-beta-field-grid">
-              <label><span>{tr('성함','Name')}</span><input autoComplete="name" maxLength={40} value={betaForm.name} onChange={e=>setBetaForm(p=>({...p,name:e.target.value}))} placeholder={tr('성함을 입력해 주세요','Your name')} required/></label>
-              <label><span>{tr('연락처','Phone number')}</span><input autoComplete="tel" type="tel" maxLength={20} value={betaForm.phone} onChange={e=>setBetaForm(p=>({...p,phone:e.target.value}))} placeholder="010-1234-5678" required/></label>
-              <div className="bramer-occupation-field">
-                <span className="bramer-occupation-label">{tr('직업','Occupation')}</span>
-                <button type="button" className={'bramer-occupation-trigger'+(occupationOpen?' expanded':'')} aria-expanded={occupationOpen} aria-haspopup="listbox" onClick={()=>setOccupationOpen(v=>!v)}>{betaForm.occupation||tr('선택해 주세요','Select an occupation')}<span aria-hidden="true">⌄</span></button>
-                {occupationOpen?<div className="bramer-occupation-list" role="listbox" aria-label={tr('직업 선택','Choose occupation')}>
-                  {(['디자이너','기업 담당자','브랜드 운영자','학생·연구자','기타'] as const).map(v=><button role="option" aria-selected={betaForm.occupation===v} key={v} type="button" onClick={()=>{setBetaForm(p=>({...p,occupation:v}));setOccupationOpen(false)}}>{tr(v,({'디자이너':'Designer','기업 담당자':'Company representative','브랜드 운영자':'Brand manager','학생·연구자':'Student / researcher','기타':'Other'} as Record<string,string>)[v])}</button>)}
-                </div>:null}
-              </div>
-            </div>
-            <div className="bramer-beta-privacy">
-              <label className="bramer-beta-consent"><input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)} required/><span>{tr('개인정보 이용 안내에 동의합니다. (필수)','I agree to the privacy notice. (Required)')}</span></label>
-              <button type="button" className="bramer-beta-privacy-button" aria-expanded={privacyOpen} onClick={()=>setPrivacyOpen(v=>!v)}>{tr('이용 안내','Privacy details')} {privacyOpen?tr('접기','Hide'):tr('보기','View')}</button>
-              {privacyOpen?<div className="bramer-beta-privacy-text"><strong>{tr('베타 등록 및 보관 안내','Beta registration and storage')}</strong>
-                <p>{tr('베타 신청을 위해 성함, 연락처, 직업을 수집하고 Firebase에 저장합니다. 운영 관리와 베타테스트 안내 및 문의 대응 목적으로 이용합니다.','We collect name, phone number, and occupation and store them in Firebase for beta registration, administration, support, and beta-related contact.')}</p>
-                <p>{tr('입력한 성함·연락처·직업 원문은 BRAMER의 Firebase Firestore에 저장되어 승인된 관리자만 조회합니다. 이 브라우저에는 재방문을 확인하기 위한 해시 정보가 별도로 보관되며, 이름과 연락처 원문은 브라우저 인증 정보에 저장하지 않습니다.','Your name, phone, and occupation are stored in private Firebase Firestore records accessible only to authorized admins. A separate salted verification hash is kept in this browser for returning access.')}</p>
-                <p>{tr('기본 보유기간은 베타 운영 종료 후 3개월이며, 별도 법령상 의무가 있는 경우를 제외하고 이후 삭제합니다. 삭제 문의는 NINEWORKS에 요청할 수 있습니다. 전화번호는 연락처 용도로만 수집하며, 현재 로그인은 브라우저 기반 등록 정보 확인 방식입니다.','Beta registration data is planned to be retained for three months after the beta ends, unless law requires otherwise. Deletion can be requested from NINEWORKS. Phone numbers are contact information only; beta login is browser-based and does not verify identity.')}</p>
-                <p>{tr('방문 통계는 Firebase의 익명 세션을 활용해 날짜별 방문 횟수를 집계합니다. BRAMER의 방문 집계 문서에는 성함·연락처·IP 주소를 저장하지 않으며, 브라우저에 집계 중복 방지를 위한 세션 정보가 저장될 수 있습니다.','Visit counts use anonymous Firebase sessions and daily aggregates. BRAMER does not store names, phone numbers or IP addresses in visitor count documents. Browser session data is used to reduce duplicate counts.')}</p>
-              </div>:null}
-            </div>
-            <p className="bramer-beta-local-notice">{tr('전화번호는 연락처 기록용이며 문자 인증은 사용하지 않습니다. 베타 로그인은 가입한 브라우저에서 지원됩니다.','Phone number is collected as contact information only. Beta login is limited to the original browser.')}</p>
-            {betaError?<p className="bramer-beta-error" role="alert">{betaError}</p>:null}
-            <button type="submit" className="bramer-beta-primary" disabled={submitting}>{tr('등록하고 무료 체험하기','Register and start free trial')}</button>
-          </form>
-          <button type="button" className="bramer-beta-back" onClick={()=>{setBetaMode('choice');setBetaError('')}}>{tr('이전으로','Back')}</button>
-        </>}
-      </div>
-    </div> : null}
   </div>;
 }
