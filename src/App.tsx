@@ -139,6 +139,7 @@ export default function App() {
   const [setupStep, setSetupStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [currentId, setCurrentId] = useState('01-cover');
   const [pageView, setPageView] = useState<'overview' | 'single'>('overview');
+  const [editorSettingsOpen,setEditorSettingsOpen]=useState(false);
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
   const [exportBusy, setExportBusy] = useState<'zip' | 'pdf' | null>(null);
@@ -1142,7 +1143,7 @@ export default function App() {
         <div><span>가이드라인 편집</span><h1>{project.englishName || project.name}</h1></div>
         <div><strong>{enabledPages.length}개 페이지</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
       </div>
-      <main className="editor-layout">
+      <main className={`editor-layout ${editorSettingsOpen?"with-settings":"without-settings"}`}>
         <aside className="page-sidebar" aria-label="가이드라인 목차">
           <div className="bramer-editor-global-menu">
             <WorkspaceNav active="create" onHome={goToDashboard} onProjects={()=>void openProjectLibrary()} onGuide={openGuide} onHelp={openHelp} onNew={()=>void createNewProject()}/>
@@ -1151,6 +1152,7 @@ export default function App() {
             <strong>CONTENTS</strong>
             <span>{enabledPages.length}/{pages.length}</span>
           </div>
+          <div className="bramer-page-selection-actions"><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,true])))}>전체 선택</button><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,false])))}>전체 해제</button></div>
           <div className="page-list grouped-page-list">
             {(['intro', 'logo', 'color', 'typography', 'graphic', 'photography', 'verbal', 'application', 'end'] as GuidelinePage['section'][]).map((section) => {
               const groupPages = pages.filter((page) => page.section === section);
@@ -1188,6 +1190,7 @@ export default function App() {
           <div className="bramer-page-view-switch" role="group" aria-label="페이지 보기 방식">
             <button type="button" aria-pressed={pageView === 'overview'} onClick={() => setPageView('overview')}>전체 페이지 ({pages.length})</button>
             <button type="button" aria-pressed={pageView === 'single'} onClick={() => setPageView('single')}>현재 페이지</button>
+            <button type="button" className="bramer-settings-toggle" aria-expanded={editorSettingsOpen} onClick={()=>setEditorSettingsOpen(v=>!v)}>{editorSettingsOpen?"설정 닫기":"문서 설정"}</button>
           </div>
           <div hidden={pageView === 'overview'}>
           <div className="preview-toolbar creator-preview-toolbar">
@@ -1197,8 +1200,8 @@ export default function App() {
             </div>
             <div className="preview-toolbar-meta">
               <span>{String(currentPageNumber).padStart(2, '0')} / {String(pages.length).padStart(2, '0')}</span>
-              <span>A4 가로형</span>
-              <span>벡터 문서</span>
+              <button type="button" className="button secondary small" disabled={currentPageNumber===1} onClick={()=>setCurrentId(pages[currentPageNumber-2].id)}>이전</button>
+              <button type="button" className="button secondary small" disabled={currentPageNumber===pages.length} onClick={()=>setCurrentId(pages[currentPageNumber].id)}>다음</button>
               <button className="button tertiary small" disabled={exportBusy !== null} onClick={() => exportSingle(() => currentPage)}>SVG 다운로드</button>
             </div>
           </div>
@@ -1206,7 +1209,7 @@ export default function App() {
             <div className="svg-page" dangerouslySetInnerHTML={{ __html: currentPage.svg }} />
           </div>
           </div>
-          <section className={`bramer-page-gallery ${pageView === 'overview' ? 'is-overview' : ''}`} aria-label="전체 가이드라인 미리보기">
+          <section hidden={pageView==='single'} className={`bramer-page-gallery ${pageView === 'overview' ? 'is-overview' : ''}`} aria-label="전체 가이드라인 미리보기">
             <div className="bramer-page-gallery-head">
               <h2>전체 페이지 미리보기</h2>
               <span>{pages.length}개 생성 · {enabledPages.length}개 출력 선택</span>
@@ -1228,9 +1231,9 @@ export default function App() {
           </section>
         </section>
 
-        <aside className="settings-panel">
+        <aside className={`settings-panel ${editorSettingsOpen?"is-open":"is-collapsed"}`}>
           <div className="settings-heading">
-            <p className="eyebrow">페이지 설정</p>
+            <p className="eyebrow">전체 문서 설정</p>
             <h2>{currentPage.subtitle || currentPage.title}</h2>
           </div>
 
@@ -1265,7 +1268,7 @@ export default function App() {
             <h3>문서 정보</h3>
             <div className="spec-row"><span>Artboard</span><strong>A4 Landscape</strong></div>
             <div className="spec-row"><span>Size</span><strong>297 × 210 mm</strong></div>
-            <div className="spec-row"><span>Tracking</span><strong>-3%</strong></div>
+            
             <div className="spec-row"><span>Rendering</span><strong>SVG Vector</strong></div>
           </div>
         </aside>
