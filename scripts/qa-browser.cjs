@@ -432,6 +432,59 @@ try{
  assert.deepEqual(errors,[],'Desktop uncaught exceptions: '+errors.join('; '));
  assert.deepEqual(mobileErrors,[],'Mobile uncaught exceptions: '+mobileErrors.join('; '));
  pass('no uncaught page errors');
+ // V19: real browser analysis and rendering of an existing BRAMER brand asset
+ // and synthetic fixtures exercising complex SVG features.
+ const complex=await browser.newContext({viewport:{width:1440,height:900}});
+ await complex.route('https://identitytoolkit.googleapis.com/**',route=>route.abort());
+ await complex.route('https://firestore.googleapis.com/**',route=>route.abort());
+ const cp=await complex.newPage();
+ const complexErrors=[];
+ cp.on('pageerror',e=>complexErrors.push(e.message));
+ const cases=[
+   {name:'bramer-real',svg:fs.readFileSync(path.resolve('public/bramer-sample-logo.svg'),'utf8')},
+   {name:'gradient-mask',svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300"><defs><linearGradient id="paint"><stop offset="0" stop-color="#123456"/><stop offset="1" style="stop-color:#ABCDEF"/></linearGradient><clipPath id="clip"><rect x="100" y="80" width="400" height="140"/></clipPath><mask id="mask"><rect width="600" height="300" fill="white"/></mask><g id="symbol"><rect x="100" y="80" width="400" height="140" fill="url('#paint')"/></g></defs><style>.art{clip-path:url(#clip);mask:url(#mask)}</style><g class="art"><use href="#symbol"/></g></svg>`},
+   {name:'hidden-stroke',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><g display="none"><rect width="1000" height="1000"/></g><path d="M300 500H700" fill="none" stroke="#222222" stroke-width="40"/></svg>'},
+   {name:'ultrawide',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100000 10000"><path fill="#111111" d="M1000 4500H99000V5500H1000Z"/></svg>'},
+ ];
+ for(const fixture of cases){
+   await cp.goto(url+'#/create',{waitUntil:'domcontentloaded'});
+   await cp.locator('.step-nav-item').first().click();
+   await cp.locator('input[placeholder="브랜드명"]').fill(fixture.name);
+   await cp.locator('input[placeholder="Brand name"]').fill(fixture.name);
+   await cp.locator('.step-nav-item').nth(2).click();
+   await cp.locator('.upload-zone input[type="file"]').setInputFiles({name:fixture.name+'.svg',mimeType:'image/svg+xml',buffer:Buffer.from(fixture.svg)});
+   await cp.locator('.upload-zone.has-file').waitFor();
+   if(fixture.name==='gradient-mask'){
+     const analysis=await cp.locator('.svg-analysis').innerText();
+     assert.ok(analysis.includes('#123456')&&analysis.includes('#ABCDEF'),'Gradient stops must be detected');
+   }
+   if(fixture.name==='hidden-stroke'){
+     const analysis=await cp.locator('.svg-analysis').innerText();
+     assert.ok(analysis.includes('11.00 : 1'),'Stroke-aware actual bounds must exclude hidden artboard');
+   }
+   await cp.locator('.step-nav-item').nth(4).click();
+   await cp.getByRole('button',{name:'가이드라인 생성'}).click();
+   await cp.waitForURL('**/#/editor');
+   assert.equal(await cp.locator('.print-page').count(),26);
+   const check=await cp.locator('.print-pages').evaluate(el=>{
+     const ids=Array.from(el.querySelectorAll('[id]'),node=>node.id);
+     const duplicates=ids.filter((id,i)=>ids.indexOf(id)!==i);
+     const refs=Array.from(el.querySelectorAll('svg *')).flatMap(node=>Array.from(node.attributes).flatMap(a=>{
+       const out=Array.from(a.value.matchAll(/url\\(\\s*['"]?#([^)'"]+)['"]?\\s*\\)/g),m=>m[1]);
+       if((a.localName==='href')&&a.value.startsWith('#'))out.push(a.value.slice(1));
+       return out;
+     }));
+     return {duplicates,missing:refs.filter(id=>!ids.includes(id))};
+   });
+   assert.deepEqual(check.duplicates,[],fixture.name+' duplicate IDs');
+   assert.deepEqual(check.missing,[],fixture.name+' unresolved references');
+   await cp.locator('.bramer-page-thumb').nth(4).click();
+   await cp.locator('.page-stage').waitFor({state:'visible'});
+   await cp.screenshot({path:path.join(output,'v19-'+fixture.name+'.png')});
+   pass('V19 real browser SVG analysis/rendering '+fixture.name);
+ }
+ assert.deepEqual(complexErrors,[]);
+ await complex.close();
  await mobile.close();await context.close();
  console.log('BRAMER browser QA PASSED',count,'checks');
 } catch(error){
