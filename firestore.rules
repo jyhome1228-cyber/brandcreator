@@ -45,8 +45,6 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'anonymous'
-        && exists(/databases/$(database)/documents/betaTesters/$(request.auth.uid))
-        && get(/databases/$(database)/documents/betaTesters/$(request.auth.uid)).data.status == 'active'
         && request.resource.data.keys().hasOnly(['userId','event','createdAt'])
         && request.resource.data.keys().hasAll(['userId','event','createdAt'])
         && request.resource.data.userId == request.auth.uid
@@ -55,6 +53,40 @@ service cloud.firestore {
         && request.resource.data.createdAt >= request.time - duration.value(5, 'm')
         && request.resource.data.createdAt <= request.time + duration.value(5, 'm');
       allow update, delete: if false;
+    }
+    // Only aggregate counts are public. Deduplication markers are private.
+    function usageMetric(metric) {
+      return metric in ['used','makers','exporters'];
+    }
+    function usageMarker(metric) {
+      return /databases/$(database)/documents/usageUnique/$(request.auth.uid)/metrics/$(metric);
+    }
+    function usageTotal(metric) {
+      return /databases/$(database)/documents/usageTotals/$(metric);
+    }
+    match /usageUnique/{uid}/metrics/{metric} {
+      allow get: if anonymousVisit() && request.auth.uid == uid;
+      allow list, update, delete: if false;
+      allow create: if anonymousVisit() && request.auth.uid == uid
+        && usageMetric(metric)
+        && request.resource.data.keys().hasOnly(['metric'])
+        && request.resource.data.metric == metric
+        && existsAfter(usageTotal(metric))
+        && getAfter(usageTotal(metric)).data.count ==
+          (exists(usageTotal(metric)) ? get(usageTotal(metric)).data.count + 1 : 1);
+    }
+    match /usageTotals/{metric} {
+      allow get, list: if true;
+      allow create, update: if anonymousVisit() && usageMetric(metric)
+        && request.resource.data.keys().hasOnly(['metric','count'])
+        && request.resource.data.metric == metric
+        && request.resource.data.count is int
+        && request.resource.data.count ==
+          (exists(usageTotal(metric)) ? resource.data.count + 1 : 1)
+        && !exists(usageMarker(metric))
+        && existsAfter(usageMarker(metric))
+        && getAfter(usageMarker(metric)).data.metric == metric;
+      allow delete: if false;
     }
     function anonymousVisit() {
       return request.auth != null
