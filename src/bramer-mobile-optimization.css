@@ -379,3 +379,26 @@
 }
 @keyframes bramer-mobile-page-in{from{opacity:.65}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.bramer-landing .bramer-mobile-guideline-paper img{animation:none}.bramer-landing .bramer-mobile-guideline-progress i{transition:none}}
+
+/* V10: focus mode and explicit document controls. */
+.editor-mode .editor-layout .settings-panel.is-collapsed,
+.editor-mode .bramer-page-gallery[hidden],
+.editor-mode .preview-area>div[hidden]{display:none!important}
+@media screen and (min-width:901px){
+ .editor-mode .editor-layout.without-settings{grid-template-columns:205px minmax(0,1fr)!important}
+ .editor-mode .editor-layout.with-settings{grid-template-columns:205px minmax(0,1fr) 285px!important}
+ .editor-mode .editor-layout.with-settings>.settings-panel{grid-column:auto;grid-row:auto}
+}
+.editor-mode .bramer-page-selection-actions{display:flex;gap:6px;padding:8px 12px 12px}
+.editor-mode .bramer-page-selection-actions button{flex:1;background:#fff;border:1px solid #d4d4d4;border-radius:6px;min-height:32px;font-size:11px;color:#333}
+.editor-mode .bramer-page-selection-actions button:hover{background:#f2f2f2}
+.editor-mode .bramer-page-view-switch .bramer-settings-toggle{margin-left:auto;border:1px solid #ccc;border-radius:6px;color:#222;background:#fff}
+.editor-mode .bramer-page-view-switch .bramer-settings-toggle[aria-expanded=true]{background:#222;color:#fff}
+.editor-mode .preview-toolbar-meta{flex-wrap:wrap}
+.editor-mode .preview-toolbar-meta button{border-radius:6px!important}
+@media screen and (max-width:900px){
+ .editor-mode .editor-layout.with-settings{display:flex!important;flex-direction:column}
+ .editor-mode .editor-layout.with-settings>.settings-panel{order:2;width:100%}
+ .editor-mode .bramer-page-view-switch{flex-wrap:wrap}
+ .editor-mode .bramer-page-view-switch .bramer-settings-toggle{margin-left:0}
+}
