@@ -1,3 +1,4 @@
+import { scopeSvg } from './svgScope';
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
 import { visibleLogoBox, fitLogoFrame, clearSpaceLayout, type LogoFitMode } from './logoLayout';
@@ -73,7 +74,7 @@ const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:str
   const channels=effective?[1,3,5].map(i=>(parseInt(hex(effective).slice(i,i+2),16)/255).toFixed(6)):[];
   const filterId=`bm-${Math.round(x)}-${Math.round(y)}-${effective?hex(effective).slice(1):'raw'}`;
   const filter=effective?`<filter id="${filterId}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[0]} 0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[1]} 0 0 0 0 ${effective==='#FFFFFF'?1:effective==='#000000'||effective==='#111111'?0:channels[2]} 0 0 0 1 0"/></filter>`:'';
-  return `<svg x="${ox}" y="${oy}" width="${fitW}" height="${fitH}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet"><defs>${filter}</defs><g${effective?` filter="url(#${filterId})"`:''}>${asset.inner}</g></svg>`;
+  return `<svg x="${ox}" y="${oy}" width="${fitW}" height="${fitH}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet"><defs>${filter}</defs><g${effective?` filter="url(#${filterId})"`:''}>${scopeSvg(asset.inner,filterId+'-art')}</g></svg>`;
 };
 const lines = (items:Array<[string,string]>, x:number, y:number, gap=125):string => items.filter(([,value])=>value?.trim()).map(([key,value],i)=>`${fittedText(key,x,y+i*gap,900,24,'#777')}${fittedText(value,x,y+42+i*gap,1250,35,'#171717')}`).join('');
 const note = (text:string,y=1700):string=>fittedText(text,110,y,2720,29,'#777');
@@ -161,7 +162,7 @@ export function generateEnvelopeSvg(project:BrandProject,size:'small'|'large'):s
 const embedApplication=(svg:string,x:number,y:number,width:number,height:number):string=>{
  const inner=svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
  const viewBox=(svg.match(/viewBox="([^"]+)"/)||[])[1]||'0 0 900 500';
- return `<svg xmlns="http://www.w3.org/2000/svg" x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" x="${x}" y="${y}" width="${width}" height="${height}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">${scopeSvg(inner,'application-'+Math.round(x)+'-'+Math.round(y))}</svg>`;
 };
 const dimensionH=(x:number,y:number,w:number,labelText:string):string=>`<path d="M${x} ${y-11}v22M${x+w} ${y-11}v22M${x} ${y}H${x+w}" stroke="#909090" stroke-width="2" fill="none"/><text x="${x+w/2}" y="${y+40}" font-family="Arial,sans-serif" font-size="26" fill="#444" text-anchor="middle">${labelText}</text>`;
 const dimensionV=(x:number,y:number,h:number,labelText:string):string=>`<path d="M${x-11} ${y}h22M${x-11} ${y+h}h22M${x} ${y}V${y+h}" stroke="#909090" stroke-width="2" fill="none"/><text x="${x+18}" y="${y+h/2}" font-family="Arial,sans-serif" font-size="24" fill="#444">${labelText}</text>`;
