@@ -582,25 +582,25 @@ export default function App() {
           <aside className="bramer-dash-sidebar" aria-label="서비스 메뉴">
             <WorkspaceNav active="create" onHome={goToDashboard} onProjects={()=>void openProjectLibrary()} onGuide={openGuide} onHelp={openHelp} onNew={()=>void createNewProject()}/>
             <div className="bramer-dash-sidebar-bottom">
-              <p>브랜드 정보와 로고를 등록하고, 필요한 규칙을 선택하여 가이드라인을 만들어보세요.</p>
+              
               <button type="button" onClick={openHelp}>사용 방법 보기</button>
             </div>
           </aside>
           <main className="bramer-dash-content bramer-create-content">
         <div className="setup-workspace">
-          <nav className="setup-step-nav" aria-label="Project setup steps">
+          <nav className="setup-step-nav" aria-label="제작 단계">
             <div className="step-nav-head">
-              <span className="metadata-label">PROJECT SETUP</span>
-              <strong>브랜드 시스템 설정</strong>
-              <p>로고를 올리고, 필요한 브랜드 규칙을 직접 선택하세요. 브레이머가 가이드라인의 기본 구조를 구성합니다.</p>
+              
+              <strong>제작 단계</strong>
+              
             </div>
             <div className="step-nav-list">
               {([
-                [1, '브랜드 정보', '브랜드 입력'],
-                [2, '기본 구성', '17개 항목'],
-                [3, '로고 업로드', 'SVG 분석'],
-                [4, '컬러 · 서체', '스타일 설정'],
-                [5, '응용 정보 · 검토', '명함·스티커 등'],
+                [1, '브랜드 정보', '브랜드명과 소개'],
+                [2, '업종 선택', '17개 기본 항목'],
+                [3, '로고 등록', 'SVG 파일'],
+                [4, '컬러와 서체', '브랜드 스타일'],
+                [5, '최종 설정', '사용 규정과 명함'],
               ] as const).map(([step, label, detail]) => (
                 <button
                   key={step}
@@ -619,7 +619,7 @@ export default function App() {
             </div>
             <div className="step-nav-progress">
               <div>
-                <span>Readiness</span>
+                <span>필수 정보 입력</span>
                 <strong>{setupProgress}%</strong>
               </div>
               <div className="progress-track"><i style={{ width: `${setupProgress}%` }} /></div>
@@ -630,9 +630,9 @@ export default function App() {
             <div className="bramer-workspace-heading">
               <div><span className="bramer-workspace-kicker">가이드라인 제작</span>
                 <h1>{project.name.trim() ? `${project.name.trim()} 브랜드 가이드라인 만들기` : '새 브랜드 가이드라인 만들기'}</h1>
-                <p>브랜드 정보를 입력하고 필요한 규칙을 선택해 주세요. 단계별로 가이드라인을 완성할 수 있어요.</p>
+                
               </div>
-              <div className="bramer-workspace-meta"><span>WORKSPACE</span><strong>{String(setupStep).padStart(2, '0')} / 05</strong></div>
+              <div className="bramer-workspace-meta"><span>제작 단계</span><strong>{String(setupStep).padStart(2, '0')} / 05</strong></div>
             </div>
             <div className="setup-module-stack">
               <section className={`setup-module setup-panel ${setupStep === 1 ? 'active' : ''}`}>
@@ -640,11 +640,11 @@ export default function App() {
                 <div className="module-content">
                   <div className="module-heading">
                     <div>
-                      <span className="module-kicker">01 / BRAND FOUNDATION</span>
-                      <h2>어떤 브랜드를 만들고 있나요?</h2>
-                      <p className="module-description">브랜드의 정보를 입력하고 업종에 따라 필요한 가이드라인 항목을 선택하세요.</p>
+                      
+                      <h2>브랜드를 소개해 주세요.</h2>
+                      <p className="module-description">브랜드명과 소개는 가이드라인에 반영됩니다.</p>
                     </div>
-                    <span className="module-state">{project.name && project.englishName ? 'Complete' : 'Required'}</span>
+                    
                   </div>
                   <div className="field-grid two-column">
                     <label className="field">
@@ -658,15 +658,15 @@ export default function App() {
                   </div>
                   <label className="field">
                     <span>브랜드 설명</span>
-                    <textarea value={project.description} onChange={(e) => updateProject('description', e.target.value)} placeholder="브랜드의 성격, 가치, 인상을 2~5줄 정도 입력해주세요." />
+                    <textarea value={project.description} onChange={(e) => updateProject('description', e.target.value)} placeholder="브랜드가 추구하는 가치와 주요 서비스를 소개해 주세요." />
                   </label>
                   <div className="field-grid two-column">
                     <label className="field">
-                      <span>슬로건</span>
+                      <span>슬로건 (선택)</span>
                       <input value={project.slogan} onChange={(e) => updateProject('slogan', e.target.value)} placeholder="선택 입력" />
                     </label>
                     <label className="field">
-                      <span>제작 연도</span>
+                      <span>가이드라인 제작 연도</span>
                       <input value={project.year} onChange={(e) => updateProject('year', e.target.value)} />
                     </label>
                   </div>
@@ -678,22 +678,22 @@ export default function App() {
                 <div className="module-content">
                   <div className="module-heading">
                     <div>
-                      <span className="module-kicker">INDUSTRY GUIDELINES</span>
-                      <h2>17개 브랜드 가이드라인 항목</h2>
-                      <p className="module-description">로고·컬러·서체·브랜드 정보·응용 디자인을 기본 구성으로 제작합니다.</p>
+                      
+                      <h2>어떤 분야의 브랜드인가요?</h2>
+                      <p className="module-description">업종에 맞는 권장 사용 기준을 확인하세요.</p>
                     </div>
-                    <span className="module-state">선택 가능</span>
+                    
                   </div>
                   <div className="field bramer-industry-picker">
-                    <span>어떤 업종의 브랜드인가요?</span>
+                    <span>브랜드 업종</span>
                     <BramerSelect value={industry} onChange={value => changeIndustry(value as IndustryId)} ariaLabel="브랜드 업종 선택" options={INDUSTRIES.map(item => ({ value: item.id, label: item.label }))}/>
-                    <p className="module-description bramer-research-note">업종 정보는 가이드 참고 자료로 사용됩니다. 기본 17개 항목은 동일하게 제작됩니다.</p>
+                    <p className="module-description bramer-research-note">업종별 권장 기준은 다르지만 기본 17개 제작 항목은 동일합니다.</p>
                   <div className="bramer-industry-focus">
-                    <strong>이 업종에서는 이런 기준이 중요해요.</strong>
+                    <strong>업종별 권장 기준</strong>
                     <p>{INDUSTRY_RATIONALE[industry].why}</p>
                     <div>{INDUSTRY_GUIDANCE[industry].touchpoints.map(point => <span key={point}>{point}</span>)}</div>
                   </div>
-                    <div className="bramer-v2-guideline-head"><strong>17개 기본 제작 항목</strong><span>총 5개 시스템 · 디자인 응용 4종 포함</span></div>
+                    <div className="bramer-v2-guideline-head"><strong>17개 기본 제작 항목</strong><span>응용 디자인 4종 포함</span></div>
                     <div className="bramer-v2-guideline-grid">
                       {CORE_ITEMS.map(([name, description], index) => (
                         <div className="bramer-v2-guideline-item" key={name}>
@@ -703,7 +703,7 @@ export default function App() {
                         </div>
                       ))}
                     </div>
-                    <p className="module-description">기본 17개 항목은 모두 제작 문서에 포함됩니다. 명함·봉투 등에 필요한 연락처 정보는 마지막 단계에서 입력해 주세요. 로고 최소 크기와 인쇄 규격은 제작 전 검토가 필요합니다.</p>
+                    <p className="module-description">명함과 봉투에 들어갈 정보는 마지막 단계에서 입력할 수 있습니다.</p>
                   </div>
                   </div>
               </section>
@@ -713,25 +713,25 @@ export default function App() {
                 <div className="module-content">
                   <div className="module-heading">
                     <div>
-                      <span className="module-kicker">PRIMARY ASSET</span>
-                      <h2>로고 업로드</h2>
-                      <p className="module-description">일러스트레이터 AI 파일도 SVG 형식으로 저장하면 사용할 수 있어요. SVG 로고의 비율과 컬러를 분석해 기본 규칙을 제안합니다.</p>
+                      
+                      <h2>브랜드 로고를 올려 주세요.</h2>
+                      <p className="module-description">로고의 비율과 컬러를 분석해 사용 규정을 제안합니다.</p>
                     </div>
-                    <span className="module-state">{project.logo ? 'Detected' : 'Required'}</span>
+                    
                   </div>
                   <div className="bramer-svg-requirement" role="note">
-                    <strong>업로드 가능: SVG 파일만</strong>
+                    <strong>SVG 파일만 지원합니다.</strong>
                     <p><strong>AI 파일은 직접 업로드할 수 없습니다.</strong> Adobe Illustrator에서 AI 파일을 연 뒤, <b>파일 → 다른 이름으로 저장 → SVG</b>로 저장하고 업로드해 주세요.</p>
                   </div>
                   <label className={`upload-zone creator-upload ${project.logo ? 'has-file' : ''}`}>
                     <input type="file" accept=".svg,image/svg+xml" onChange={handleLogo} />
                     <span className="upload-icon">{project.logo ? '✓' : '+'}</span>
-                    <strong>{project.logo ? project.logo.fileName : 'SVG 로고 파일 업로드'}</strong>
-                    <span>{project.logo ? `Ratio ${project.logo.aspectRatio.toFixed(2)} : 1 · ${project.logo.colors.length} colors detected` : 'SVG 로고 파일을 선택해 주세요. AI 원본은 Illustrator에서 SVG로 저장한 뒤 업로드해야 합니다.'}</span>
+                    <strong>{project.logo ? project.logo.fileName : 'SVG 로고 올리기'}</strong>
+                    <span>{project.logo ? `가로세로 비율 ${project.logo.aspectRatio.toFixed(2)} : 1 · 감지된 색상 ${project.logo.colors.length}개` : 'SVG 파일 선택'}</span>
                     <em>{project.logo ? '파일 변경' : '파일 선택'}</em>
                   </label>
                   <details className="bramer-svg-help">
-                    <summary>AI(일러스트레이터) 파일만 가지고 있나요?</summary>
+                    <summary>AI 파일을 SVG로 저장하는 방법</summary>
                     <div className="bramer-svg-help-content">
                       <p>SVG는 로고의 선과 형태를 유지하는 벡터 파일이에요. Illustrator에서 AI 파일을 SVG로 저장하면 Bramer에 사용할 수 있습니다.</p>
                       <ol>
@@ -747,55 +747,55 @@ export default function App() {
                     <div className="svg-analysis">
                       <div className="analysis-heading">
                         <div>
-                          <span className="metadata-label">SVG ANALYSIS · V1</span>
-                          <strong>로고 구조 분석</strong>
+                          
+                          <strong>로고 분석 결과</strong>
                         </div>
                         <span className="analysis-confidence">
-                          {Math.round(project.logo.analysis.classification.confidence * 100)}% confidence
+                          {Math.round(project.logo.analysis.classification.confidence * 100)}% 분류 참고 점수
                         </span>
                       </div>
 
                       <div className="analysis-summary-grid">
                         <div className="analysis-primary-card">
-                          <span>DETECTED TYPE</span>
+                          <span>로고 유형</span>
                           <strong>{project.logo.analysis.classification.type.replace('-', ' ').toUpperCase()}</strong>
                           <small>{project.logo.analysis.geometry.orientation.toUpperCase()}</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>VISUAL RATIO</span>
+                          <span>시각 영역 비율</span>
                           <strong>{project.logo.analysis.geometry.visualAspectRatio.toFixed(2)} : 1</strong>
-                          <small>{Math.round(project.logo.analysis.geometry.canvasOccupancy * 100)}% canvas occupancy</small>
+                          <small>{Math.round(project.logo.analysis.geometry.canvasOccupancy * 100)}% 아트보드 점유율</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>COMPLEXITY</span>
+                          <span>구조 복잡도</span>
                           <strong>{project.logo.analysis.structure.complexity.replace('-', ' ').toUpperCase()}</strong>
                           <small>{project.logo.analysis.structure.complexityScore} / 100</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>STRUCTURE</span>
-                          <strong>{project.logo.analysis.structure.pathCount} paths</strong>
-                          <small>{project.logo.analysis.structure.elementCount} elements · {project.logo.analysis.structure.groupCount} groups</small>
+                          <span>구성 요소</span>
+                          <strong>{project.logo.analysis.structure.pathCount}개 패스</strong>
+                          <small>{project.logo.analysis.structure.elementCount}개 요소 · {project.logo.analysis.structure.groupCount}개 그룹</small>
                         </div>
                       </div>
 
                       <div className="analysis-detail-row">
                         <div>
-                          <span>Fine detail density</span>
+                          <span>세부 요소 비율</span>
                           <strong>{Math.round(project.logo.analysis.structure.smallDetailRatio * 100)}%</strong>
                         </div>
                         <div>
-                          <span>Path commands</span>
+                          <span>패스 명령 수</span>
                           <strong>{project.logo.analysis.structure.commandCount}</strong>
                         </div>
                         <div>
-                          <span>Orientation</span>
+                          <span>로고 방향</span>
                           <strong>{project.logo.analysis.geometry.orientation}</strong>
                         </div>
                       </div>
 
                       <div className="analysis-color-section">
                         <div className="inline-label-row">
-                          <span className="metadata-label">COLOR ANALYSIS</span>
+                          <span className="metadata-label">감지된 컬러</span>
                           <small>SVG 속성 사용 빈도를 기준으로 계산합니다.</small>
                         </div>
                         <div className="analysis-color-list">
@@ -809,42 +809,42 @@ export default function App() {
                               <i style={{ background: item.hex }} />
                               <span>
                                 <strong>{String(index + 1).padStart(2, '0')} · {item.hex}</strong>
-                                <small>{Math.round(item.usageRatio * 100)}% usage</small>
+                                <small>{Math.round(item.usageRatio * 100)}% 사용 빈도</small>
                               </span>
                             </button>
-                          )) : <p className="analysis-empty">명시적인 Fill / Stroke 컬러가 감지되지 않았습니다.</p>}
+                          )) : <p className="analysis-empty">채우기 또는 획에 지정된 색상을 찾지 못했습니다.</p>}
                         </div>
                       </div>
 
                       <div className="analysis-recommendation">
                         <div className="analysis-recommendation-head">
                           <div>
-                            <span className="metadata-label">RECOMMENDED RULES</span>
-                            <strong>분석값 기반 자동 제안</strong>
+                            <span className="metadata-label">권장 사용 규정</span>
+                            <strong>로고 사용 규정 추천</strong>
                           </div>
                           <button
                             className={`button small ${recommendationsApplied ? 'secondary' : 'primary'}`}
                             type="button"
                             onClick={applyLogoRecommendations}
                           >
-                            {recommendationsApplied ? 'Applied' : 'Apply recommendations'}
+                            {recommendationsApplied ? '적용 완료' : '추천값 적용'}
                           </button>
                         </div>
                         <div className="recommendation-grid">
                           <div>
-                            <span>CLEAR SPACE</span>
+                            <span>로고 보호 공간</span>
                             <strong>{project.logo.analysis.recommendation.clearSpace.toFixed(2)}X</strong>
-                            <small>Logo height basis</small>
+                            <small>로고 높이 기준</small>
                           </div>
                           <div>
-                            <span>PRINT MIN.</span>
+                            <span>인쇄 최소 크기</span>
                             <strong>{project.logo.analysis.recommendation.minimumPrintMm} mm</strong>
-                            <small>Recommended lower limit</small>
+                            <small>권장 최소 너비</small>
                           </div>
                           <div>
-                            <span>DIGITAL MIN.</span>
+                            <span>디지털 최소 크기</span>
                             <strong>{project.logo.analysis.recommendation.minimumDigitalPx} px</strong>
-                            <small>Recommended lower limit</small>
+                            <small>권장 최소 너비</small>
                           </div>
                         </div>
                         <div className="recommendation-reasons">
@@ -857,8 +857,8 @@ export default function App() {
                   {project.logo?.colors.length ? (
                     <div className="detected-colors legacy-detected-colors" aria-label="SVG에서 감지된 컬러">
                       <div className="inline-label-row">
-                        <span className="metadata-label">QUICK COLOR APPLY</span>
-                        <small>클릭하면 Primary Color로 적용됩니다.</small>
+                        <span className="metadata-label">감지된 컬러 적용</span>
+                        <small>선택한 색상을 메인 컬러로 적용합니다.</small>
                       </div>
                       <div className="color-chip-row">
                         {project.logo.colors.map((color) => (
@@ -883,25 +883,25 @@ export default function App() {
                 <div className="module-content">
                   <div className="module-heading">
                     <div>
-                      <span className="module-kicker">VISUAL SYSTEM</span>
-                      <h2>컬러 & 타이포그래피</h2>
-                      <p className="module-description">브랜드 컬러와 서체 체계를 설정하여 문서 전반의 시각적 일관성을 구성합니다.</p>
+                      
+                      <h2>브랜드 컬러와 서체를 정해 주세요.</h2>
+                      <p className="module-description">브랜드에서 사용할 컬러와 제목·본문 서체를 선택하세요.</p>
                     </div>
-                    <span className="module-state">System</span>
+                    
                   </div>
                   <div className="system-split">
                     <div className="system-block">
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">01</span>
-                          <strong>Color System</strong>
+                          <strong>브랜드 컬러</strong>
                         </div>
                         <span>HEX · RGB · CMYK 자동 변환</span>
                       </div>
                       <div className="field-grid three-column compact-color-grid">
                         {(['primary', 'secondary', 'accent'] as const).map((key) => (
                           <label className="field" key={key}>
-                            <span>{key[0].toUpperCase() + key.slice(1)}</span>
+                            <span>{{primary:'메인 컬러',secondary:'서브 컬러',accent:'포인트 컬러'}[key]}</span>
                             <div className="color-input refined-color-input">
                               <input
                                 className="native-color"
@@ -923,17 +923,17 @@ export default function App() {
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">02</span>
-                          <strong>Typography System</strong>
+                          <strong>브랜드 서체</strong>
                         </div>
-                        <span>Title / Body typeface</span>
+                        
                       </div>
                       <div className="field-grid two-column">
                         <div className="field">
-                          <span>Title Typeface</span>
+                          <span>제목 서체</span>
                           <BramerSelect value={project.typography.title} onChange={value => setProject(previous => ({ ...previous, typography: { ...previous.typography, title: value } }))} ariaLabel="제목 서체 선택" options={FONT_OPTIONS.map(font => ({ value: font, label: font }))}/>
                         </div>
                         <div className="field">
-                          <span>Body Typeface</span>
+                          <span>본문 서체</span>
                           <BramerSelect value={project.typography.body} onChange={value => setProject(previous => ({ ...previous, typography: { ...previous.typography, body: value } }))} ariaLabel="본문 서체 선택" options={FONT_OPTIONS.map(font => ({ value: font, label: font }))}/>
                         </div>
                       </div>
@@ -947,28 +947,28 @@ export default function App() {
                 <div className="module-content">
                   <div className="module-heading">
                     <div>
-                      <span className="module-kicker">LOGO RULES</span>
+                      
                       <h2>사용 규정과 응용 디자인 정보</h2>
-                      <p className="module-description">로고 사용 규칙과 명함·레터헤드·봉투에 들어갈 내용을 확인하세요. 스티커에는 등록한 로고와 브랜드 컬러가 사용됩니다.</p>
+                      <p className="module-description">권장 사용 규정을 확인하고 명함과 서식에 들어갈 정보를 입력하세요.</p>
                     </div>
-                    <span className="module-state">Editable</span>
+                    
                   </div>
                   <div className="rules-grid">
                     <label className="field">
-                      <span>Clear Space</span>
+                      <span>로고 보호 공간</span>
                       <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
                     </label>
                     <label className="field">
-                      <span>Print Minimum</span>
+                      <span>인쇄 최소 너비</span>
                       <div className="suffix-input"><input type="number" min="1" value={project.rules.minimumPrintMm} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, minimumPrintMm: Number(e.target.value) } }))} /><span>mm</span></div>
                     </label>
                     <label className="field">
-                      <span>Digital Minimum</span>
+                      <span>디지털 최소 너비</span>
                       <div className="suffix-input"><input type="number" min="8" value={project.rules.minimumDigitalPx} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, minimumDigitalPx: Number(e.target.value) } }))} /><span>px</span></div>
                     </label>
                   </div>
                   <div className="bramer-v2-contact">
-                    <div className="module-heading"><div><span className="module-kicker">APPLICATION INFORMATION</span><h3>명함 · 공식 서식에 들어갈 정보</h3><p className="module-description">입력한 내용은 자동저장되고 문서와 명함 시안에 반영됩니다. 미입력 항목은 완성된 정보처럼 임의 생성하지 않습니다.</p></div></div>
+                    <div className="module-heading"><div><h3>명함과 서식 정보 (선택)</h3><p className="module-description">입력한 정보는 명함과 서식에 반영됩니다.</p></div></div>
                     <div className="field-grid two-column">
                       {([
                         ['personName','성함','홍길동'],['position','직책','대표 / Designer'],
@@ -992,8 +992,8 @@ export default function App() {
                       {project.logo && <div className="bramer-card-live-preview">{[false,true].map(back=><figure key={String(back)}><img alt={back?'명함 뒷면':'명함 앞면'} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(generateBusinessCardSvg(project,back))}`}/><figcaption>{back?'뒷면':'앞면'} · {getApplicationOptions(project).width/10} × {getApplicationOptions(project).height/10} mm</figcaption></figure>)}</div>}
                     </div>
                     <div className="bramer-v2-export">
-                      <strong>응용 디자인 SVG 원본</strong>
-                      <p className="module-description">선택한 명함 규격, 스티커 50mm, A4 레터헤드, 소·대봉투 SVG를 개별 다운로드할 수 있습니다. 인쇄 전 도련·폰트·재단·봉투 전개도 등 실측 규격을 반드시 확인하세요.</p>
+                      <strong>응용 디자인 다운로드</strong>
+                      <p className="module-description">각 디자인을 SVG로 저장할 수 있습니다. 인쇄 전 도련, 서체, 재단 규격과 봉투 전개도를 확인하세요.</p>
                       {project.logo && <div className="bramer-v2-export-buttons">
                         <button type="button" onClick={()=>exportSingle(()=>({id:'business-card-front',section:'application',title:'Business Card Front',subtitle:'',svg:generateBusinessCardSvg(project)}))}>명함 앞면 SVG</button>
                         <button type="button" onClick={()=>exportSingle(()=>({id:'business-card-back',section:'application',title:'Business Card Back',subtitle:'',svg:generateBusinessCardSvg(project,true)}))}>명함 뒷면 SVG</button>
