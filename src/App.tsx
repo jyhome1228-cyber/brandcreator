@@ -643,7 +643,7 @@ export default function App() {
           </nav>
 
           <section className="setup-main">
-            <div className="bramer-workspace-heading">
+            <p className="bramer-desktop-notice bramer-workspace-notice" role="note">BRAMER는 PC 웹 환경에 최적화되어 있습니다. 원활한 제작과 파일 저장을 위해 PC에서 이용해 주세요.</p><div className="bramer-workspace-heading">
               <div><span className="bramer-workspace-kicker">가이드라인 제작</span>
                 <h1>{project.name.trim() ? `${project.name.trim()} 브랜드 가이드라인 만들기` : '새 브랜드 가이드라인 만들기'}</h1>
                 
@@ -1152,7 +1152,7 @@ export default function App() {
       <details className="bramer-export-guide"><summary>저장 및 다운로드 안내</summary><div><p><strong>저장</strong> 현재 브라우저에서 작업을 이어갈 수 있습니다.</p><p><strong>프로젝트 백업</strong> 다른 기기에서 불러올 수 있는 JSON 파일입니다.</p><p><strong>전체 SVG</strong> 선택한 페이지를 SVG 파일로 묶어 ZIP으로 다운로드합니다.</p><p><strong>PDF로 저장</strong> 인쇄 창에서 대상을 PDF로 저장으로 선택하세요. 브라우저에서 저장을 완료해야 합니다.</p><p><strong>편집 전 확인</strong> SVG의 텍스트는 윤곽선으로 변환되지 않습니다. 사용한 서체를 설치하고 Illustrator에서 색상, 필터, 마스크를 확인하세요.</p><p><strong>인쇄 전 확인</strong> CMYK 수치는 RGB 기반 참고값입니다. 인쇄소의 컬러 프로파일, 별색, 도련, 재단선, 봉투 전개도를 별도로 확인하세요.</p></div></details>
 
       {exportError && <p className="bramer-export-error" role="alert" style={{ padding: "12px 24px" }}>{exportError}</p>}
-      <div className="bramer-editor-overview">
+      <p className="bramer-desktop-notice bramer-workspace-notice" role="note">정밀한 편집과 파일 저장은 PC 웹 브라우저 사용을 권장합니다.</p><div className="bramer-editor-overview">
         <div><span>가이드라인 편집</span><h1>{project.englishName || project.name}</h1></div>
         <div><strong>{enabledPages.length} / {pages.length}개 페이지 선택</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
       </div>
