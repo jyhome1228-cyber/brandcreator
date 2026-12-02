@@ -245,6 +245,29 @@ try{
  const pdfObjects=pdf.toString('latin1').split('/Type /Page').slice(1).filter(part=>!part.startsWith('s')).length;
  assert.equal(pdfObjects,26,'PDF must contain 26 A4 pages, not an extra blank page');
  pass('Chromium print creates exactly 26-page PDF');
+ // V21 verify selected-page export and physical page dimensions.
+ const pdfText=pdf.toString('latin1');
+ const mediaBoxes=Array.from(pdfText.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g),m=>[Number(m[1]),Number(m[2])]);
+ assert.ok(mediaBoxes.length>0,'PDF must expose a MediaBox');
+ assert.ok(mediaBoxes.every(([w,h])=>Math.abs(w-841.89)<3&&Math.abs(h-595.28)<3),'PDF must use A4 landscape dimensions');
+ const zipChecks=await Promise.all(Object.values(zip.files).filter(f=>f.name.endsWith('.svg')).map(async f=>await f.async('string')));
+ for(const xml of zipChecks)assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'),'SVG export must declare UTF-8');
+ await page.getByRole('button',{name:'전체 해제',exact:true}).click();
+ assert.equal(await page.locator('.print-page').count(),0);
+ assert.ok(await page.getByRole('button',{name:'PDF로 저장',exact:true}).isDisabled());
+ await page.locator('.page-list input[type="checkbox"]').first().check();
+ await page.locator('.page-list input[type="checkbox"]').nth(1).check();
+ const selectedPdf=await page.pdf({printBackground:true,preferCSSPageSize:true});
+ assert.equal(selectedPdf.toString('latin1').split('/Type /Page').slice(1).filter(part=>!part.startsWith('s')).length,2);
+ const selectedDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'전체 SVG',exact:true}).click();
+ const selectedFile=await selectedDownload;
+ const selectedZip=await JSZip.loadAsync(fs.readFileSync(await selectedFile.path()));
+ assert.equal(Object.keys(selectedZip.files).filter(f=>f.endsWith('.svg')).length,2);
+ await page.getByRole('button',{name:'전체 선택',exact:true}).click();
+ assert.equal(await page.locator('.print-page').count(),26);
+ pass('V21 A4 MediaBox, UTF-8 SVG and selected-page PDF/ZIP export');
+
  await page.locator('.bramer-editor-global-menu .bramer-dash-nav').getByRole('button',{name:'내 프로젝트'}).click();
  await page.waitForURL('**/#/projects');
  await page.getByText('건강미 테스트').first().waitFor();
