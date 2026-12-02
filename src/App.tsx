@@ -1,4 +1,4 @@
-import { HelpTip, StepGuidance } from './components/WorkspaceGuidance';
+import { HelpTip, StepGuidance, EditorGuidance } from './components/WorkspaceGuidance';
 import { scopeSvg } from './guideline-system/svgScope';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
@@ -785,7 +785,7 @@ export default function App() {
                           <small>{({horizontal:'가로형',vertical:'세로형',compact:'정방형',balanced:'균형형'})[project.logo.analysis.geometry.orientation]}</small>
                         </div>
                         <div className="analysis-metric">
-                          <span className="bramer-help-label"><span>시각 영역 비율</span><HelpTip title="시각 영역 비율">아트보드 전체가 아닌 로고의 실제 그래픽 경계를 기준으로 가로와 세로의 비율을 추정합니다. 복잡한 마스크나 효과가 있으면 실제 보이는 영역과 차이가 생길 수 있습니다.</HelpTip></span>
+                          <span className="bramer-help-label"><span>시각 영역 비율</span><HelpTip title="시각 영역 비율" visual="ratio">아트보드 전체가 아닌 로고의 실제 그래픽 경계를 기준으로 가로와 세로의 비율을 추정합니다. 복잡한 마스크나 효과가 있으면 실제 보이는 영역과 차이가 생길 수 있습니다.</HelpTip></span>
                           <strong>{project.logo.analysis.geometry.visualAspectRatio.toFixed(2)} : 1</strong>
                           <small>{Math.round(project.logo.analysis.geometry.canvasOccupancy * 100)}% 아트보드 점유율</small>
                         </div>
@@ -843,7 +843,7 @@ export default function App() {
                         <div className="analysis-recommendation-head">
                           <div>
                             <span className="metadata-label">권장 사용 규정</span>
-                            <span className="bramer-help-label"><strong>로고 사용 규정 추천</strong><HelpTip title="권장 사용 규정">로고 구조에 따라 계산된 참고값입니다. 추천값 적용을 누르면 사용 규정에 반영되며 마지막 단계에서 직접 수정할 수 있습니다. 실제 인쇄와 화면 테스트를 거쳐 확정하세요.</HelpTip></span>
+                            <span className="bramer-help-label"><strong>로고 사용 규정 추천</strong><HelpTip title="권장 사용 규정" visual="rules">로고 구조에 따라 계산된 참고값입니다. 추천값 적용을 누르면 사용 규정에 반영되며 마지막 단계에서 직접 수정할 수 있습니다. 실제 인쇄와 화면 테스트를 거쳐 확정하세요.</HelpTip></span>
                           </div>
                           <button
                             className={`button small ${recommendationsApplied ? 'secondary' : 'primary'}`}
@@ -917,7 +917,7 @@ export default function App() {
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">01</span>
-                          <span className="bramer-help-label"><strong>브랜드 컬러</strong><HelpTip title="브랜드 컬러">메인 컬러는 브랜드를 대표하는 색, 서브 컬러는 보조 색, 포인트 컬러는 강조에 사용하는 색입니다. HEX는 화면용 색상 코드이며 CMYK 변환값은 인쇄용 참고값입니다.</HelpTip></span>
+                          <span className="bramer-help-label"><strong>브랜드 컬러</strong><HelpTip title="브랜드 컬러" visual="colors">메인 컬러는 브랜드를 대표하는 색, 서브 컬러는 보조 색, 포인트 컬러는 강조에 사용하는 색입니다. HEX는 화면용 색상 코드이며 CMYK 변환값은 인쇄용 참고값입니다.</HelpTip></span>
                         </div>
                         <span>HEX · RGB · CMYK 자동 변환</span>
                       </div>
@@ -946,7 +946,7 @@ export default function App() {
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">02</span>
-                          <span className="bramer-help-label"><strong>브랜드 서체</strong><HelpTip title="브랜드 서체">제목 서체는 큰 제목과 주요 메시지에, 본문 서체는 설명과 정보에 사용하는 기준입니다. SVG를 다른 프로그램에서 열 때 해당 서체가 설치되어 있어야 동일하게 표시될 수 있습니다.</HelpTip></span>
+                          <span className="bramer-help-label"><strong>브랜드 서체</strong><HelpTip title="브랜드 서체" visual="type">제목 서체는 큰 제목과 주요 메시지에, 본문 서체는 설명과 정보에 사용하는 기준입니다. SVG를 다른 프로그램에서 열 때 해당 서체가 설치되어 있어야 동일하게 표시될 수 있습니다.</HelpTip></span>
                         </div>
                         
                       </div>
@@ -976,7 +976,7 @@ export default function App() {
                     </div>
                     
                   </div>
-                  <div className="bramer-rule-help-row"><span>보호 공간과 최소 너비는 무엇인가요?</span><HelpTip title="로고 보호 공간과 최소 너비">X는 로고의 실제 높이를 기준으로 하는 단위입니다. 0.25X는 로고 높이의 4분의 1만큼 주변 여백을 확보한다는 의미입니다. 최소 너비는 로고의 가로 길이를 기준으로 하며 실제 사용 환경에서 식별성을 확인해 주세요.</HelpTip></div>{project.logo&&<div className="bramer-rule-help-row"><span>분석 추천값: {project.logo.analysis.recommendation.clearSpace.toFixed(2)}X · {project.logo.analysis.recommendation.minimumPrintMm}mm · {project.logo.analysis.recommendation.minimumDigitalPx}px</span><button type="button" className="bramer-guidance-toggle" onClick={applyLogoRecommendations}>추천값 다시 적용</button></div>}{!rulesValid&&<p className="error-message" role="alert">보호 공간 0.1~2X, 인쇄 1mm 이상, 디지털 8px 이상으로 설정해 주세요.</p>}<div className="rules-grid">
+                  <div className="bramer-rule-help-row"><span>보호 공간과 최소 너비는 무엇인가요?</span><HelpTip title="로고 보호 공간과 최소 너비" visual="rules">X는 로고의 실제 높이를 기준으로 하는 단위입니다. 0.25X는 로고 높이의 4분의 1만큼 주변 여백을 확보한다는 의미입니다. 최소 너비는 로고의 가로 길이를 기준으로 하며 실제 사용 환경에서 식별성을 확인해 주세요.</HelpTip></div>{project.logo&&<div className="bramer-rule-help-row"><span>분석 추천값: {project.logo.analysis.recommendation.clearSpace.toFixed(2)}X · {project.logo.analysis.recommendation.minimumPrintMm}mm · {project.logo.analysis.recommendation.minimumDigitalPx}px</span><button type="button" className="bramer-guidance-toggle" onClick={applyLogoRecommendations}>추천값 다시 적용</button></div>}{!rulesValid&&<p className="error-message" role="alert">보호 공간 0.1~2X, 인쇄 1mm 이상, 디지털 8px 이상으로 설정해 주세요.</p>}<div className="rules-grid">
                     <label className="field">
                       <span>로고 보호 공간</span>
                       <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
@@ -991,7 +991,7 @@ export default function App() {
                     </label>
                   </div>
                   <div className="bramer-v2-contact">
-                    <div className="module-heading"><div><span className="bramer-help-label"><h3>명함과 서식 정보 (선택)</h3><HelpTip title="응용 디자인 정보">이름, 직책, 연락처 등은 실제 명함과 공식 서식에 들어갈 정보입니다. 입력하지 않아도 가이드라인을 생성할 수 있지만 빈 항목은 임의로 채워지지 않습니다.</HelpTip></span><p className="module-description">입력한 정보는 명함과 서식에 반영됩니다.</p></div></div>
+                    <div className="module-heading"><div><div className="bramer-help-label"><h3>명함과 서식 정보 (선택)</h3><HelpTip title="응용 디자인 정보">이름, 직책, 연락처 등은 실제 명함과 공식 서식에 들어갈 정보입니다. 입력하지 않아도 가이드라인을 생성할 수 있지만 빈 항목은 임의로 채워지지 않습니다.</HelpTip></div><p className="module-description">입력한 정보는 명함과 서식에 반영됩니다.</p></div></div>
                     <div className="field-grid two-column">
                       {([
                         ['personName','성함','홍길동'],['position','직책','대표 / Designer'],
@@ -1163,7 +1163,7 @@ export default function App() {
         <div><span>가이드라인 편집</span><h1>{project.englishName || project.name}</h1></div>
         <div><strong>{enabledPages.length} / {pages.length}개 페이지 선택</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
       </div>
-      <main className={`editor-layout ${editorSettingsOpen?"with-settings":"without-settings"}`}>
+      <EditorGuidance pageCount={pages.length}/><main className={`editor-layout ${editorSettingsOpen?"with-settings":"without-settings"}`}>
         <aside className="page-sidebar" aria-label="가이드라인 목차">
           <div className="bramer-editor-global-menu">
             <WorkspaceNav active="create" onHome={goToDashboard} onProjects={()=>void openProjectLibrary()} onGuide={openGuide} onHelp={openHelp} onNew={()=>void createNewProject()}/>
@@ -1265,7 +1265,7 @@ export default function App() {
           </div>
 
           <div className="setting-group">
-            <span className="bramer-help-label"><h3>로고 사용 규정</h3><HelpTip title="로고 사용 규정">보호 공간은 로고 주변에 확보할 여백입니다. 인쇄 최소 너비는 mm, 디지털 최소 너비는 px 단위이며 가독성을 확인한 후 최종 확정하세요.</HelpTip></span>
+            <span className="bramer-help-label"><h3>로고 사용 규정</h3><HelpTip title="로고 사용 규정" visual="rules">보호 공간은 로고 주변에 확보할 여백입니다. 인쇄 최소 너비는 mm, 디지털 최소 너비는 px 단위이며 가독성을 확인한 후 최종 확정하세요.</HelpTip></div>
             <label className="field compact">
               <span>로고 보호 공간</span>
               <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
