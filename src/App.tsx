@@ -382,7 +382,7 @@ export default function App() {
       }
     } catch (cause) {
       console.error('BRAMER export error', cause);
-      setExportError(kind === 'pdf' ? 'PDF 출력 창을 열지 못했습니다. 다시 시도해 주세요.' : 'SVG 압축 파일을 만들지 못했습니다. 다시 시도해 주세요.');
+      setExportError(kind === 'pdf' ? 'PDF 저장 창을 열지 못했습니다. 브라우저의 인쇄 기능을 확인한 후 다시 시도해 주세요.' : 'SVG 파일을 묶지 못했습니다. 선택한 페이지를 확인한 후 다시 시도해 주세요.');
     } finally { exportLock.current = false; setExportBusy(null); }
   };
   const industryLabel = INDUSTRIES.find(item => item.id === industry)?.label ?? '브랜드';
@@ -409,15 +409,15 @@ export default function App() {
     project.rules.minimumDigitalPx === project.logo.analysis.recommendation.minimumDigitalPx
   );
   const sectionLabels: Record<GuidelinePage['section'], string> = {
-    intro: 'INTRO',
-    logo: 'LOGO',
-    color: 'COLOR',
-    typography: 'TYPOGRAPHY',
-    graphic: 'GRAPHIC',
-    photography: 'PHOTOGRAPHY',
-    verbal: 'VERBAL',
-    application: 'APPLICATION',
-    end: 'END',
+    intro: '소개',
+    logo: '로고',
+    color: '컬러',
+    typography: '서체',
+    graphic: '그래픽',
+    photography: '사진',
+    verbal: '브랜드 메시지',
+    application: '응용 디자인',
+    end: '마무리',
   };
 
   const updateProject = <K extends keyof BrandProject>(key: K, value: BrandProject[K]) => {
@@ -1123,24 +1123,25 @@ export default function App() {
           <div className="product-brand editor-product-brand">
             <div>
               <button type="button" className="bramer-brand-home" onClick={goHome} aria-label="Bramer 홈으로 이동"><BramerLogo /></button>
-              <span className="project-name">{project.englishName} · {enabledPages.length} pages</span>
+              <span className="project-name">{project.englishName} · {enabledPages.length}개 선택</span><span className="bramer-editor-save-status" role="status">{saveStatus==='saving'?'저장 중…':saveStatus==='saved'?'현재 브라우저에 저장됨':saveStatus==='error'?'저장하지 못했습니다. 프로젝트를 백업해 주세요.':''}</span>
             </div>
           </div>
-          <div className="header-actions bramer-editor-actions"><div className="bramer-editor-tools"><label className="bramer-doc-language">결과물 언어 <select value={documentLanguage} onChange={event => selectDocumentLanguage(event.target.value as DocumentLanguage)} aria-label="가이드라인 출력 언어"><option value="ko">한국어 KO</option><option value="en">English EN</option></select></label><button className="button ghost" onClick={() => navigateWorkspace('dashboard')}>대시보드</button>
-            <button className="button ghost" onClick={() => void saveToBrowser()}>저장</button>
-            <button className="button ghost" onClick={backupProject}>백업</button>
+          <div className="header-actions bramer-editor-actions"><div className="bramer-editor-tools"><label className="bramer-doc-language">문서 언어 <select value={documentLanguage} onChange={event => selectDocumentLanguage(event.target.value as DocumentLanguage)} aria-label="가이드라인 출력 언어"><option value="ko">한국어</option><option value="en">English</option></select></label><button className="button ghost" onClick={() => navigateWorkspace('dashboard')}>대시보드</button>
+            <button className="button ghost" onClick={() => void saveToBrowser()} title="현재 브라우저에 프로젝트 저장" disabled={saveStatus==='saving'}>{saveStatus==='saving'?'저장 중…':'저장'}</button>
+            <button className="button ghost" onClick={backupProject} title="다른 기기에서 불러올 수 있는 JSON 파일 저장">프로젝트 백업</button>
             <button className="button ghost" onClick={() => void openProjectLibrary()}>내 프로젝트</button>
-            <button className="button ghost" onClick={() => { setSetupStep(1); setMode('setup'); window.location.hash = '/create'; }}>구성 변경</button>
+            <button className="button ghost" onClick={() => { setSetupStep(1); setMode('setup'); window.location.hash = '/create'; }}>기본 정보 수정</button>
             </div><div className="bramer-editor-exports"><button className="button secondary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('zip')}>{exportBusy === 'zip' ? 'SVG 준비 중…' : '전체 SVG'}</button>
-            <button className="button primary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('pdf')}>{exportBusy === 'pdf' ? 'PDF 준비 중…' : 'PDF로 내보내기'}</button></div>
+            <button className="button primary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('pdf')}>{exportBusy === 'pdf' ? 'PDF 준비 중…' : 'PDF로 저장'}</button></div>
           </div>
         </div>
       </header>
+      <details className="bramer-export-guide"><summary>저장 및 다운로드 안내</summary><div><p><strong>저장</strong> 현재 브라우저에서 작업을 이어갈 수 있습니다.</p><p><strong>프로젝트 백업</strong> 다른 기기에서 불러올 수 있는 JSON 파일입니다.</p><p><strong>전체 SVG</strong> 선택한 페이지를 SVG 파일로 묶어 ZIP으로 다운로드합니다.</p><p><strong>PDF로 저장</strong> 인쇄 창에서 대상을 PDF로 저장으로 선택하세요. 브라우저에서 저장을 완료해야 합니다.</p></div></details>
 
       {exportError && <p className="bramer-export-error" role="alert" style={{ padding: "12px 24px" }}>{exportError}</p>}
       <div className="bramer-editor-overview">
         <div><span>가이드라인 편집</span><h1>{project.englishName || project.name}</h1></div>
-        <div><strong>{enabledPages.length}개 페이지</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
+        <div><strong>{enabledPages.length} / {pages.length}개 페이지 선택</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
       </div>
       <main className={`editor-layout ${editorSettingsOpen?"with-settings":"without-settings"}`}>
         <aside className="page-sidebar" aria-label="가이드라인 목차">
@@ -1148,10 +1149,10 @@ export default function App() {
             <WorkspaceNav active="create" onHome={goToDashboard} onProjects={()=>void openProjectLibrary()} onGuide={openGuide} onHelp={openHelp} onNew={()=>void createNewProject()}/>
           </div>
           <div className="sidebar-heading">
-            <strong>CONTENTS</strong>
+            <strong>페이지 목록</strong>
             <span>{enabledPages.length}/{pages.length}</span>
           </div>
-          <div className="bramer-page-selection-actions"><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,true])))}>전체 선택</button><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,false])))}>전체 해제</button></div>
+          <p className="bramer-selection-note">선택한 페이지만 PDF와 전체 SVG에 포함됩니다.</p><div className="bramer-page-selection-actions"><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,true])))}>전체 선택</button><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,false])))}>전체 해제</button></div>
           <div className="page-list grouped-page-list">
             {(['intro', 'logo', 'color', 'typography', 'graphic', 'photography', 'verbal', 'application', 'end'] as GuidelinePage['section'][]).map((section) => {
               const groupPages = pages.filter((page) => page.section === section);
@@ -1174,7 +1175,7 @@ export default function App() {
                           type="checkbox"
                           checked={enabled[page.id] !== false}
                           onChange={(event) => setEnabled((previous) => ({ ...previous, [page.id]: event.target.checked }))}
-                          aria-label={`${page.title} 페이지 사용`}
+                          aria-label={`${page.title} 페이지 출력 선택`}
                         />
                       </div>
                     );
@@ -1201,7 +1202,7 @@ export default function App() {
               <span>{String(currentPageNumber).padStart(2, '0')} / {String(pages.length).padStart(2, '0')}</span>
               <button type="button" className="button secondary small" disabled={currentPageNumber===1} onClick={()=>setCurrentId(pages[currentPageNumber-2].id)}>이전</button>
               <button type="button" className="button secondary small" disabled={currentPageNumber===pages.length} onClick={()=>setCurrentId(pages[currentPageNumber].id)}>다음</button>
-              <button className="button tertiary small" disabled={exportBusy !== null} onClick={() => exportSingle(() => currentPage)}>SVG 다운로드</button>
+              <button className="button tertiary small" disabled={exportBusy !== null} onClick={() => exportSingle(() => currentPage)}>현재 페이지 SVG 저장</button>
             </div>
           </div>
           <div className="page-stage">
@@ -1210,8 +1211,8 @@ export default function App() {
           </div>
           <section hidden={pageView==='single'} className={`bramer-page-gallery ${pageView === 'overview' ? 'is-overview' : ''}`} aria-label="전체 가이드라인 미리보기">
             <div className="bramer-page-gallery-head">
-              <h2>전체 페이지 미리보기</h2>
-              <span>{pages.length}개 생성 · {enabledPages.length}개 출력 선택</span>
+              <h2>가이드라인 미리보기</h2>
+              <span>{pages.length}개 중 {enabledPages.length}개 선택</span>
             </div>
             <div className="bramer-page-gallery-grid">
               {pages.map((page, index) => (
@@ -1232,8 +1233,8 @@ export default function App() {
 
         <aside className={`settings-panel ${editorSettingsOpen?"is-open":"is-collapsed"}`}>
           <div className="settings-heading">
-            <p className="eyebrow">전체 문서 설정</p>
-            <h2>{currentPage.subtitle || currentPage.title}</h2>
+            <h2>전체 문서 설정</h2>
+            <p>변경한 내용은 관련 페이지에 함께 적용됩니다.</p>
           </div>
 
           <div className="setting-group">
@@ -1246,16 +1247,16 @@ export default function App() {
           <div className="setting-group">
             <h3>로고 사용 규정</h3>
             <label className="field compact">
-              <span>Clear Space</span>
+              <span>로고 보호 공간</span>
               <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
             </label>
             <div className="field-grid two-column">
               <label className="field compact">
-                <span>Print minimum</span>
+                <span>인쇄 최소 너비</span>
                 <div className="suffix-input"><input type="number" min="1" value={project.rules.minimumPrintMm} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, minimumPrintMm: Number(e.target.value) } }))} /><span>mm</span></div>
               </label>
               <label className="field compact">
-                <span>Digital minimum</span>
+                <span>디지털 최소 너비</span>
                 <div className="suffix-input"><input type="number" min="8" value={project.rules.minimumDigitalPx} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, minimumDigitalPx: Number(e.target.value) } }))} /><span>px</span></div>
               </label>
             </div>
@@ -1265,10 +1266,10 @@ export default function App() {
           <div className="setting-group">
             <label className="field compact"><span>슬로건 · 브랜드 메시지</span><textarea value={project.slogan} onChange={e=>updateProject('slogan',e.target.value)} /></label>
             <h3>문서 정보</h3>
-            <div className="spec-row"><span>Artboard</span><strong>A4 Landscape</strong></div>
-            <div className="spec-row"><span>Size</span><strong>297 × 210 mm</strong></div>
+            <div className="spec-row"><span>문서 규격</span><strong>A4 가로형</strong></div>
+            <div className="spec-row"><span>크기</span><strong>297 × 210 mm</strong></div>
             
-            <div className="spec-row"><span>Rendering</span><strong>SVG Vector</strong></div>
+            <div className="spec-row"><span>파일 형식</span><strong>SVG 벡터</strong></div>
           </div>
         </aside>
       </main>
