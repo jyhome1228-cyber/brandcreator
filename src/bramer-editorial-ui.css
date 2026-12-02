@@ -154,7 +154,7 @@
 .bramer-create-shell input,.bramer-create-shell select,.bramer-dash input,.bramer-dash select{
  border-radius:8px;
 }
-.bramer-create-shell .button.primary,.bramer-create-shell .bramer-dash-header-start{border-radius:100px!important}
+.bramer-create-shell .button,.bramer-create-shell .bramer-dash-header-start,.bramer-dash .button,.editor-mode .header-actions .button,.editor-mode .preview-toolbar-meta .button{border-radius:6px!important}
 @media(max-width:760px){
  .bramer-welcome-header{width:calc(100% - 34px)!important;height:66px!important}
  .bramer-welcome-body{width:calc(100% - 40px)!important;padding:35px 0 60px!important}
@@ -242,3 +242,13 @@
  .bramer-dash .bramer-dash-logo .bramer-logo{height:17px}
  .bramer-welcome .bramer-welcome-header .bramer-logo{height:16px}
 }
+
+/* Consistent action hierarchy throughout the workspace; keep icon controls distinct. */
+.bramer-create-shell .step-actions .step-action-buttons{display:flex;align-items:center;gap:8px}
+.bramer-create-shell .step-actions .step-action-buttons .button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;height:44px;padding:0 18px;gap:10px;border-radius:6px!important;font-size:13px!important;font-weight:600;white-space:nowrap}
+.bramer-create-shell .step-actions .step-back{min-width:76px;background:#fff;border:1px solid #ccc;color:#222}
+.bramer-create-shell .step-actions .creator-primary{min-width:128px;border:1px solid #1b1b1b;background:#1b1b1b;color:#fff}
+.bramer-create-shell .step-actions .creator-primary>span{display:none}
+.bramer-create-shell .step-actions .step-back:hover:not(:disabled){background:#f3f3f3;border-color:#999}
+.bramer-create-shell .step-actions .creator-primary:hover:not(:disabled){background:#353535;border-color:#353535}
+@media screen and (max-width:760px){.bramer-create-shell .step-actions .step-action-buttons{max-width:100%;flex-wrap:wrap}.bramer-create-shell .step-actions .step-action-buttons .button{min-height:44px}}
