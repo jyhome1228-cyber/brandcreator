@@ -1123,19 +1123,18 @@ export default function App() {
       <header className="topbar editor-topbar">
         <div className="topbar-inner editor-header-inner">
           <div className="product-brand editor-product-brand">
-            <span className="product-mark">g.</span>
             <div>
               <button type="button" className="bramer-brand-home" onClick={goHome} aria-label="Bramer 홈으로 이동"><BramerLogo /></button>
               <span className="project-name">{project.englishName} · {enabledPages.length} pages</span>
             </div>
           </div>
-          <div className="header-actions"><label className="bramer-doc-language">결과물 언어 <select value={documentLanguage} onChange={event => selectDocumentLanguage(event.target.value as DocumentLanguage)} aria-label="가이드라인 출력 언어"><option value="ko">한국어 KO</option><option value="en">English EN</option></select></label><button className="button ghost" onClick={() => navigateWorkspace('dashboard')}>대시보드</button><span className="bramer-editor-industry">{industryLabel} · {selectedCount} MODULES</span>
-            <button className="button ghost" onClick={() => void saveToBrowser()}>브라우저 저장</button>
-            <button className="button ghost" onClick={backupProject}>JSON 백업</button>
+          <div className="header-actions bramer-editor-actions"><div className="bramer-editor-tools"><label className="bramer-doc-language">결과물 언어 <select value={documentLanguage} onChange={event => selectDocumentLanguage(event.target.value as DocumentLanguage)} aria-label="가이드라인 출력 언어"><option value="ko">한국어 KO</option><option value="en">English EN</option></select></label><button className="button ghost" onClick={() => navigateWorkspace('dashboard')}>대시보드</button>
+            <button className="button ghost" onClick={() => void saveToBrowser()}>저장</button>
+            <button className="button ghost" onClick={backupProject}>백업</button>
             <button className="button ghost" onClick={() => void openProjectLibrary()}>내 프로젝트</button>
             <button className="button ghost" onClick={() => { setSetupStep(1); setMode('setup'); window.location.hash = '/create'; }}>구성 변경</button>
-            <button className="button secondary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('zip')}>{exportBusy === 'zip' ? 'SVG 준비 중…' : '전체 SVG'}</button>
-            <button className="button primary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('pdf')}>{exportBusy === 'pdf' ? 'PDF 준비 중…' : 'PDF로 내보내기'}</button>
+            </div><div className="bramer-editor-exports"><button className="button secondary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('zip')}>{exportBusy === 'zip' ? 'SVG 준비 중…' : '전체 SVG'}</button>
+            <button className="button primary" disabled={exportBusy !== null || !enabledPages.length} onClick={() => void exportDocument('pdf')}>{exportBusy === 'pdf' ? 'PDF 준비 중…' : 'PDF로 내보내기'}</button></div>
           </div>
         </div>
       </header>
@@ -1143,7 +1142,7 @@ export default function App() {
       {exportError && <p className="bramer-export-error" role="alert" style={{ padding: "12px 24px" }}>{exportError}</p>}
       <div className="bramer-editor-overview">
         <div><span>가이드라인 편집</span><h1>{project.englishName || project.name}</h1></div>
-        <div><strong>{enabledPages.length}개 페이지</strong><small>{industryLabel} · A4 Landscape</small></div>
+        <div><strong>{enabledPages.length}개 페이지</strong><small>{industryLabel} · {selectedCount}개 항목 · A4 가로형</small></div>
       </div>
       <main className="editor-layout">
         <aside className="page-sidebar" aria-label="가이드라인 목차">
