@@ -1,3 +1,4 @@
+import { scopeSvg } from './guideline-system/svgScope';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
 import { parseLogoSvg } from './engines/svgParser';
@@ -1206,7 +1207,7 @@ export default function App() {
             </div>
           </div>
           <div className="page-stage">
-            <div className="svg-page" dangerouslySetInnerHTML={{ __html: currentPage.svg }} />
+            <div className="svg-page" dangerouslySetInnerHTML={{ __html: scopeSvg(currentPage.svg,'preview-'+currentPage.id) }} />
           </div>
           </div>
           <section hidden={pageView==='single'} className={`bramer-page-gallery ${pageView === 'overview' ? 'is-overview' : ''}`} aria-label="전체 가이드라인 미리보기">
@@ -1275,7 +1276,7 @@ export default function App() {
       </main>
 
       <div className="print-pages" aria-hidden="true">
-        {enabledPages.map((page) => <div className="print-page" key={page.id} dangerouslySetInnerHTML={{ __html: page.svg }} />)}
+        {enabledPages.map((page) => <div className="print-page" key={page.id} dangerouslySetInnerHTML={{ __html: scopeSvg(page.svg,'print-'+page.id) }} />)}
       </div>
     </div>
   );
