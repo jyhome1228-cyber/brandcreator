@@ -1,3 +1,4 @@
+import { FAQ_CONTENT } from './faqContent';
 import { useEffect, useMemo, useRef, useState, type TouchEvent, type KeyboardEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
 import { parseLogoSvg } from './engines/svgParser';
@@ -387,10 +388,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
         </section>
         <div className="bramer-help-faq" id="faq">
           <h3>{tr('자주 묻는 질문','Frequently asked questions')}</h3>
-          <details><summary>{tr('어떤 로고 파일을 업로드해야 하나요?','What logo file should I upload?')}</summary><p>{tr('SVG 파일을 올려 주세요. AI 파일은 Illustrator에서 다른 이름으로 저장을 선택하고 SVG 형식으로 저장하면 됩니다.','Upload an SVG vector file. In Illustrator, use Save As and select SVG, then upload that file to BRAMER.')}</p></details>
-          <details><summary>{tr('업종에 따라 결과물이 달라지나요?','Does the output vary by industry?')}</summary><p>{tr('업종별 권장 기준은 다르지만 기본 17개 제작 항목은 동일합니다.','Industry recommendations differ, but the 17 core guideline items remain the same.')}</p></details>
-          <details><summary>{tr('완성한 가이드라인은 어떻게 저장하나요?','How do I save my guideline?')}</summary><p>{tr('페이지별 SVG, 전체 SVG 또는 PDF로 내보낼 수 있습니다. 프로젝트는 현재 브라우저에 저장됩니다.','Export individual SVGs, a complete SVG set, or a PDF. Projects are stored in this browser.')}</p></details>
-          <details><summary>{tr('모든 가이드라인이 자동으로 완성되나요?','Is everything generated automatically?')}</summary><p>{tr('로고 사용 규정과 컬러·서체·응용 디자인을 생성합니다. 브랜드 소개와 슬로건, 연락처는 직접 입력해 주세요. 사진과 모션은 생성하지 않습니다.','BRAMER generates core logo, color, typography, and application pages. You must supply your own story, slogan, and contact details. Photos and motion are not generated.')}</p></details>
+          {FAQ_CONTENT.map(item=><details key={item.title}><summary>{tr(item.title,item.enTitle)}</summary><p>{tr(item.answer,item.enAnswer)}</p></details>)}
         </div>
       </div>
     </section>
