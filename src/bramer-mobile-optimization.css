@@ -477,3 +477,14 @@
  .bramer-guidance-toggle{min-height:36px}
 }
 @media print{.bramer-context-help,.bramer-step-guidance,.bramer-rule-help-row{display:none!important}}
+
+/* V28–30 visual tips and editor guidance */
+.bramer-help-bubble .bramer-help-diagram{display:block!important;width:100%;height:auto;margin:9px 0 11px;border-radius:2px}
+.bramer-editor-guidance{box-sizing:border-box;width:min(1440px,calc(100% - 48px));margin:12px auto 20px}
+.bramer-editor-guidance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+.bramer-editor-guidance-grid p{margin:0}
+.bramer-editor-guidance-grid b{font-size:13px;color:#222}
+.bramer-field-hint{display:block!important;font-size:11px!important;line-height:1.6!important;color:#666!important;font-weight:400!important}
+.bramer-create-shell input[aria-invalid=true]{border-color:#a83c3c!important}
+@media screen and (max-width:760px){.bramer-editor-guidance{width:calc(100% - 32px)}.bramer-editor-guidance-grid{grid-template-columns:1fr;gap:8px}.bramer-help-bubble{max-height:65vh;overflow-y:auto}}
+@media print{.bramer-editor-guidance{display:none!important}}
