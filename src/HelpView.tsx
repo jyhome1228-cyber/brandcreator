@@ -1,3 +1,4 @@
+import { FAQ_CONTENT } from './faqContent';
 import WorkspaceNav from './components/WorkspaceNav';
 import BramerLogo from './components/BramerLogo';
 
@@ -17,13 +18,7 @@ const steps = [
   {number:'05',title:'최종 설정',description:'보호 공간과 최소 너비를 확인하고 명함·서식 정보를 입력하세요.',detail:'권장 규정을 검토한 뒤 가이드라인을 생성하고 PDF 또는 SVG로 저장하세요.'},
 ] as const;
 
-const questions = [
- {title:'이전 작업은 어디에서 다시 열 수 있나요?',answer:'왼쪽의 내 프로젝트에서 현재 브라우저에 자동 저장된 프로젝트를 열 수 있습니다. 회원 계정이나 클라우드 동기화 기능은 아직 제공하지 않습니다.'},
- {title:'다른 컴퓨터에서도 같은 프로젝트를 사용할 수 있나요?',answer:'현재 프로젝트는 사용 중인 브라우저에 저장됩니다. 다른 기기에서 이어서 작업하려면 프로젝트 백업(JSON)을 저장한 뒤 불러오세요.'},
- {title:'Adobe Illustrator의 AI 파일을 바로 업로드할 수 있나요?',answer:'현재는 SVG 파일만 지원합니다. Illustrator에서 파일 → 다른 이름으로 저장 → SVG를 선택해 내보내 주세요.'},
- {title:'자동 생성된 로고 규칙을 바로 납품해도 되나요?',answer:'최소 크기와 보호 공간은 제안값입니다. 실제 브랜드의 승인된 규정, 사용 매체, 인쇄 및 디지털 환경을 확인한 후 확정해 주세요.'},
- {title:'명함·스티커·봉투는 바로 인쇄 가능한가요?',answer:'편집 가능한 기본 SVG 디자인을 제공합니다. 인쇄 전 도련, 도무송, 봉투 전개도, 인쇄 컬러와 서체를 별도로 확인해야 합니다.'},
-] as const;
+const questions = FAQ_CONTENT;
 
 export default function HelpView({onHome,onProjects,onGuide,onNew,onHelp}:Props) {
  return <div className="bramer-dash bramer-help-page">
