@@ -1,3 +1,4 @@
+import { HelpTip, StepGuidance } from './components/WorkspaceGuidance';
 import { scopeSvg } from './guideline-system/svgScope';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
@@ -650,7 +651,7 @@ export default function App() {
               </div>
               <div className="bramer-workspace-meta"><span>제작 단계</span><strong>{String(setupStep).padStart(2, '0')} / 05</strong></div>
             </div>
-            <div className="setup-module-stack">
+            <StepGuidance step={setupStep}/><div className="setup-module-stack">
               <section className={`setup-module setup-panel ${setupStep === 1 ? 'active' : ''}`}>
                 <div className="module-index">01</div>
                 <div className="module-content">
@@ -773,22 +774,22 @@ export default function App() {
 
                       <div className="analysis-summary-grid">
                         <div className="analysis-primary-card">
-                          <span>로고 유형</span>
+                          <span className="bramer-help-label"><span>로고 유형</span><HelpTip title="로고 유형">문자 중심의 워드마크, 도형 중심의 심볼, 두 요소를 결합한 조합형 등을 구조와 비율로 추정합니다. 자동 분류는 참고용이며 브랜드의 공식 분류와 다를 수 있습니다.</HelpTip></span>
                           <strong>{({wordmark:'워드마크',symbol:'심볼',combination:'조합형',emblem:'엠블럼',unknown:'분류 어려움'})[project.logo.analysis.classification.type]}</strong>
                           <small>{({horizontal:'가로형',vertical:'세로형',compact:'정방형',balanced:'균형형'})[project.logo.analysis.geometry.orientation]}</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>시각 영역 비율</span>
+                          <span className="bramer-help-label"><span>시각 영역 비율</span><HelpTip title="시각 영역 비율">아트보드 전체가 아닌 로고의 실제 그래픽 경계를 기준으로 가로와 세로의 비율을 추정합니다. 복잡한 마스크나 효과가 있으면 실제 보이는 영역과 차이가 생길 수 있습니다.</HelpTip></span>
                           <strong>{project.logo.analysis.geometry.visualAspectRatio.toFixed(2)} : 1</strong>
                           <small>{Math.round(project.logo.analysis.geometry.canvasOccupancy * 100)}% 아트보드 점유율</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>구조 복잡도</span>
+                          <span className="bramer-help-label"><span>구조 복잡도</span><HelpTip title="구조 복잡도">패스 수, 구성 요소, 명령 수, 색상 및 작은 요소 비율을 조합한 내부 지표입니다. 디자인의 우수성을 평가하는 점수가 아닙니다.</HelpTip></span>
                           <strong>{({low:'낮음',medium:'보통',high:'높음','very-high':'매우 높음'})[project.logo.analysis.structure.complexity]}</strong>
                           <small>{project.logo.analysis.structure.complexityScore} / 100</small>
                         </div>
                         <div className="analysis-metric">
-                          <span>구성 요소</span>
+                          <span className="bramer-help-label"><span>구성 요소</span><HelpTip title="구성 요소">패스는 벡터의 선과 면을 만드는 경로이며 그룹은 여러 요소를 묶은 구조입니다. 로고를 분석하는 데 사용하는 기술적 정보입니다.</HelpTip></span>
                           <strong>{project.logo.analysis.structure.pathCount}개 패스</strong>
                           <small>{project.logo.analysis.structure.elementCount}개 요소 · {project.logo.analysis.structure.groupCount}개 그룹</small>
                         </div>
@@ -796,11 +797,11 @@ export default function App() {
 
                       <div className="analysis-detail-row">
                         <div>
-                          <span>세부 요소 비율</span>
+                          <span className="bramer-help-label"><span>세부 요소 비율</span><HelpTip title="세부 요소 비율">로고 전체 경계에 비해 작은 그래픽 요소가 차지하는 개수의 비율입니다. 작은 크기로 사용할 때 세부 요소의 식별성을 검토하는 데 참고합니다.</HelpTip></span>
                           <strong>{Math.round(project.logo.analysis.structure.smallDetailRatio * 100)}%</strong>
                         </div>
                         <div>
-                          <span>패스 명령 수</span>
+                          <span className="bramer-help-label"><span>패스 명령 수</span><HelpTip title="패스 명령 수">SVG 경로를 구성하는 이동, 직선, 곡선 등 명령의 개수입니다. 로고의 구조적 복잡도를 계산하는 참고값입니다.</HelpTip></span>
                           <strong>{project.logo.analysis.structure.commandCount}</strong>
                         </div>
                         <div>
@@ -811,7 +812,7 @@ export default function App() {
 
                       <div className="analysis-color-section">
                         <div className="inline-label-row">
-                          <span className="metadata-label">감지된 컬러</span>
+                          <span className="bramer-help-label"><span className="metadata-label">감지된 컬러</span><HelpTip title="감지된 컬러">SVG에 지정된 색상 속성과 그라데이션 색상 등을 감지합니다. 표시하는 사용 빈도는 속성의 등장 횟수이며 실제 색상 면적의 비율은 아닙니다.</HelpTip></span>
                           <small>SVG 속성 사용 빈도를 기준으로 계산합니다.</small>
                         </div>
                         <div className="analysis-color-list">
@@ -836,7 +837,7 @@ export default function App() {
                         <div className="analysis-recommendation-head">
                           <div>
                             <span className="metadata-label">권장 사용 규정</span>
-                            <strong>로고 사용 규정 추천</strong>
+                            <span className="bramer-help-label"><strong>로고 사용 규정 추천</strong><HelpTip title="권장 사용 규정">로고 구조에 따라 계산된 참고값입니다. 추천값 적용을 누르면 사용 규정에 반영되며 마지막 단계에서 직접 수정할 수 있습니다. 실제 인쇄와 화면 테스트를 거쳐 확정하세요.</HelpTip></span>
                           </div>
                           <button
                             className={`button small ${recommendationsApplied ? 'secondary' : 'primary'}`}
@@ -910,7 +911,7 @@ export default function App() {
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">01</span>
-                          <strong>브랜드 컬러</strong>
+                          <span className="bramer-help-label"><strong>브랜드 컬러</strong><HelpTip title="브랜드 컬러">메인 컬러는 브랜드를 대표하는 색, 서브 컬러는 보조 색, 포인트 컬러는 강조에 사용하는 색입니다. HEX는 화면용 색상 코드이며 CMYK 변환값은 인쇄용 참고값입니다.</HelpTip></span>
                         </div>
                         <span>HEX · RGB · CMYK 자동 변환</span>
                       </div>
@@ -939,7 +940,7 @@ export default function App() {
                       <div className="system-block-title">
                         <div>
                           <span className="system-index">02</span>
-                          <strong>브랜드 서체</strong>
+                          <span className="bramer-help-label"><strong>브랜드 서체</strong><HelpTip title="브랜드 서체">제목 서체는 큰 제목과 주요 메시지에, 본문 서체는 설명과 정보에 사용하는 기준입니다. SVG를 다른 프로그램에서 열 때 해당 서체가 설치되어 있어야 동일하게 표시될 수 있습니다.</HelpTip></span>
                         </div>
                         
                       </div>
@@ -969,7 +970,7 @@ export default function App() {
                     </div>
                     
                   </div>
-                  <div className="rules-grid">
+                  <div className="bramer-rule-help-row"><span>보호 공간과 최소 너비는 무엇인가요?</span><HelpTip title="로고 보호 공간과 최소 너비">X는 로고의 실제 높이를 기준으로 하는 단위입니다. 0.25X는 로고 높이의 4분의 1만큼 주변 여백을 확보한다는 의미입니다. 최소 너비는 로고의 가로 길이를 기준으로 하며 실제 사용 환경에서 식별성을 확인해 주세요.</HelpTip></div><div className="rules-grid">
                     <label className="field">
                       <span>로고 보호 공간</span>
                       <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
@@ -984,7 +985,7 @@ export default function App() {
                     </label>
                   </div>
                   <div className="bramer-v2-contact">
-                    <div className="module-heading"><div><h3>명함과 서식 정보 (선택)</h3><p className="module-description">입력한 정보는 명함과 서식에 반영됩니다.</p></div></div>
+                    <div className="module-heading"><div><span className="bramer-help-label"><h3>명함과 서식 정보 (선택)</h3><HelpTip title="응용 디자인 정보">이름, 직책, 연락처 등은 실제 명함과 공식 서식에 들어갈 정보입니다. 입력하지 않아도 가이드라인을 생성할 수 있지만 빈 항목은 임의로 채워지지 않습니다.</HelpTip></span><p className="module-description">입력한 정보는 명함과 서식에 반영됩니다.</p></div></div>
                     <div className="field-grid two-column">
                       {([
                         ['personName','성함','홍길동'],['position','직책','대표 / Designer'],
@@ -1165,7 +1166,7 @@ export default function App() {
             <strong>페이지 목록</strong>
             <span>{enabledPages.length}/{pages.length}</span>
           </div>
-          <p className="bramer-selection-note">선택한 페이지만 PDF와 전체 SVG에 포함됩니다.</p><div className="bramer-page-selection-actions"><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,true])))}>전체 선택</button><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,false])))}>전체 해제</button></div>
+          <p className="bramer-selection-note">선택한 페이지만 PDF와 전체 SVG에 포함됩니다.</p><div className="bramer-rule-help-row"><span>페이지 선택 방법</span><HelpTip title="페이지 선택">체크한 페이지가 전체 SVG ZIP 및 PDF에 포함됩니다. 체크 해제한 페이지도 미리보기에서 확인할 수 있으며 현재 페이지 SVG는 개별 저장할 수 있습니다.</HelpTip></div><div className="bramer-page-selection-actions"><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,true])))}>전체 선택</button><button type="button" onClick={()=>setEnabled(Object.fromEntries(pages.map(p=>[p.id,false])))}>전체 해제</button></div>
           <div className="page-list grouped-page-list">
             {(['intro', 'logo', 'color', 'typography', 'graphic', 'photography', 'verbal', 'application', 'end'] as GuidelinePage['section'][]).map((section) => {
               const groupPages = pages.filter((page) => page.section === section);
@@ -1258,7 +1259,7 @@ export default function App() {
           </div>
 
           <div className="setting-group">
-            <h3>로고 사용 규정</h3>
+            <span className="bramer-help-label"><h3>로고 사용 규정</h3><HelpTip title="로고 사용 규정">보호 공간은 로고 주변에 확보할 여백입니다. 인쇄 최소 너비는 mm, 디지털 최소 너비는 px 단위이며 가독성을 확인한 후 최종 확정하세요.</HelpTip></span>
             <label className="field compact">
               <span>로고 보호 공간</span>
               <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
