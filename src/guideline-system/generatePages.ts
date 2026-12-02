@@ -1,6 +1,7 @@
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
 import { visibleLogoBox, fitLogoFrame, type LogoFitMode } from './logoLayout';
+import { safeHex, hexRgb, contrastRatio, inkOn as contrast, inkOn as surfaceInk, secondaryInk as surfaceMutedInk, surfaceLine, safeLogoColor, editorialInk } from './colorContrast';
 
 const W = T.width;
 const H = T.height;
@@ -14,15 +15,6 @@ const ERROR = '#E25555';
 
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!);
-}
-
-function safeHex(value: string, fallback = BLACK): string {
-  return /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toUpperCase() : fallback;
-}
-
-function hexRgb(hex: string): [number, number, number] {
-  const clean = safeHex(hex).slice(1);
-  return [Number.parseInt(clean.slice(0, 2), 16), Number.parseInt(clean.slice(2, 4), 16), Number.parseInt(clean.slice(4, 6), 16)];
 }
 
 function rgbToCmyk(hex: string): [number, number, number, number] {
@@ -40,57 +32,12 @@ function rgbToCmyk(hex: string): [number, number, number, number] {
   ];
 }
 
-function relativeLuminance(hex: string): number {
-  const [r8, g8, b8] = hexRgb(hex);
-  const convert = (value: number) => {
-    const v = value / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * convert(r8) + 0.7152 * convert(g8) + 0.0722 * convert(b8);
-}
-
-function contrastRatio(a: string, b: string): number {
-  const la = relativeLuminance(a);
-  const lb = relativeLuminance(b);
-  const lighter = Math.max(la, lb);
-  const darker = Math.min(la, lb);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/** Prefer a white mark on genuinely dark surfaces, never a dark-on-dark logo. */
-function contrast(hex: string): string {
-  if (relativeLuminance(hex) <= 0.25 && contrastRatio(hex, WHITE) >= 3) return WHITE;
-  return contrastRatio(hex, BLACK) >= contrastRatio(hex, WHITE) ? BLACK : WHITE;
-}
 function lightBackgroundLogoVariant(asset: LogoAsset | null): string | undefined {
   // White-only/very pale original SVGs disappear on white guideline pages.
   // Keep multi-color originals intact; only replace a wholly low-contrast asset.
   return asset?.colors.length && asset.colors.every(color => contrastRatio(color, WHITE) < 3)
     ? BLACK : undefined;
 }
-function safeLogoColor(background: string, proposed: string): string {
-  const bg = safeHex(background, WHITE);
-  const ink = safeHex(proposed, BLACK);
-  return contrastRatio(bg, ink) >= 3 ? ink : contrast(bg);
-}
-
-/**
- * Brand guideline surfaces use a stricter editorial rule than the general
- * contrast helper: saturated / dark brand colors should read as a color field
- * with white typography, while only genuinely light surfaces use black.
- */
-function surfaceInk(hex: string): string {
-  return contrastRatio(hex, BLACK) >= contrastRatio(hex, WHITE) ? BLACK : WHITE;
-}
-
-function surfaceMutedInk(hex: string): string {
-  return surfaceInk(hex) === WHITE ? WHITE : BLACK;
-}
-
-function surfaceLine(hex: string): string {
-  return surfaceInk(hex) === WHITE ? 'rgba(255,255,255,.28)' : LINE;
-}
-
 /** Wrap SVG prose by approximate rendered glyph width, not raw character count.
  * The description column is 850 SVG units wide; Korean glyphs consume
  * roughly one font-size each, while Latin letters consume ~0.55.
@@ -171,7 +118,7 @@ function footer(project: BrandProject, section: string, inverted = false): strin
 
 function pageHeader(project: BrandProject, title: string, subtitle: string): string {
   const primary = safeHex(project.colors.primary);
-  const ink = contrastRatio(primary, WHITE) >= 4.5 ? primary : BLACK;
+  const ink = editorialInk(primary, WHITE, BLACK);
   return `<text x="105" y="137" fill="${ink}" font-size="84" font-weight="700">${esc(title)}</text><text x="1035" y="137" fill="#555555" font-size="35" font-weight="500">${esc(subtitle)}</text><line x1="105" y1="209" x2="2865" y2="209" stroke="${primary}" stroke-width="3"/>`;
 }
 
