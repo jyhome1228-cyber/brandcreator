@@ -1,12 +1,10 @@
+import { fitSize } from './textLayout';
 import type {BrandProject} from '../types/guideline';
 import {documentTokens as T} from './documentTokens';
 import {editorialInk,secondaryInk,surfaceLine} from './colorContrast';
 
 const esc=(value:string)=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
-function fit(value:string,maxWidth:number,maxSize:number):number {
- const units=[...value].reduce((sum,c)=>sum+(/[\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/u.test(c)?1:/[A-Z0-9]/.test(c)?.68:/\s/.test(c)?.33:.57),0);
- return Math.max(12,Math.min(maxSize,Math.floor(maxWidth/Math.max(1,units*1.12))));
-}
+const fit=(value:string,width:number,max:number)=>fitSize(value,width,max,700);
 export function documentHeader(project:BrandProject,title:string,subtitle:string,inkFallback='#242424'):string {
  const x=T.marginX,right=T.width-x;
  const ink=editorialInk(project.colors.primary,'#FFFFFF',inkFallback);
