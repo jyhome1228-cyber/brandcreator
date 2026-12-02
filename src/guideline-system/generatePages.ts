@@ -1,3 +1,4 @@
+import { scopeSvg } from './svgScope';
 import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline';
 import { documentTokens as T } from './documentTokens';
 import { documentHeader, documentFooter } from './documentChrome';
@@ -102,7 +103,8 @@ function logo(asset: LogoAsset | null, x: number, y: number, width: number, heig
   const channel = requested ? hexRgb(requested).map(value => (value / 255).toFixed(6)) : [];
   const id = `bramer-solid-${Math.round(x)}-${Math.round(y)}-${requested?.slice(1).toLowerCase() || 'raw'}`;
   const filter = requested ? `<defs><filter id="${id}" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 ${channel[0]}  0 0 0 0 ${channel[1]}  0 0 0 0 ${channel[2]}  0 0 0 1 0"/></filter></defs>` : '';
-  const inner = requested ? `<g filter="url(#${id})">${asset.inner}</g>` : asset.inner;
+  const artwork = scopeSvg(asset.inner,id+'-art');
+  const inner = requested ? `<g filter="url(#${id})">${artwork}</g>` : artwork;
   return `<svg x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" viewBox="${v.x} ${v.y} ${v.width} ${v.height}" preserveAspectRatio="xMidYMid meet">${filter}${inner}</svg>`;
 }
 
