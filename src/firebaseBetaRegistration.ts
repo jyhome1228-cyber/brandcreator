@@ -4,6 +4,7 @@
  */
 import { firebaseWebConfig } from './firebaseWebConfig';
 import { getAnonymousFirebaseIdentity } from './visitorStats';
+import { recordUniqueUsage } from './usageTotals';
 
 export async function registerFirebaseBetaTester(name:string,phone:string,occupation:string):Promise<void>{
   const normalizedName=name.trim().normalize('NFC');
@@ -63,6 +64,10 @@ export async function verifyOwnFirebaseBetaTester(name:string,phone:string):Prom
 export async function recordBetaUsage(event:'guideline_generated'|'export_svg'|'pdf_print_requested'):Promise<void>{
   const {uid,token}=await getAnonymousFirebaseIdentity();
   const url=`https://firestore.googleapis.com/v1/projects/${firebaseWebConfig.projectId}/databases/(default)/documents/usageEvents`;
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({fields:{userId:{stringValue:uid},event:{stringValue:event},createdAt:{timestampValue:new Date().toISOString()}}})});
-  if(!response.ok)throw new Error('Usage recording failed: '+response.status);
+  const results=await Promise.allSettled([
+    recordUniqueUsage('used',{uid,token}),
+    recordUniqueUsage(event==='guideline_generated'?'makers':'exporters',{uid,token}),
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({fields:{userId:{stringValue:uid},event:{stringValue:event},createdAt:{timestampValue:new Date().toISOString()}}})}).then(response=>{if(!response.ok)throw Error('Usage recording failed: '+response.status);})
+  ]);
+  if(results.some(r=>r.status==='rejected'))throw Error('일부 활용 기록을 저장하지 못했습니다. 최신 Firestore 규칙을 확인하세요.');
 }
