@@ -2,6 +2,7 @@ import type { BrandProject, GuidelinePage, LogoAsset } from '../types/guideline'
 import { generateGuidelinePages, constructionGridArtwork } from './generatePages';
 import { visibleLogoBox, fitLogoFrame, clearSpaceLayout, type LogoFitMode } from './logoLayout';
 import { safeHex as hex, contrastRatio, inkOn, editorialInk, secondaryInk } from './colorContrast';
+import { documentHeader, documentFooter } from './documentChrome';
 
 export const CORE_ITEMS = [
   ['Primary Logo','기본 로고와 사용 원칙'],
@@ -58,7 +59,7 @@ const wrapCopy = (value:string,maxUnits:number,maxLines:number):string[] => {
   push();
   return result.slice(0,maxLines);
 };
-const guide = (project:BrandProject,title:string,subtitle:string,content:string):string => `<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 2970 2100"><rect width="2970" height="2100" fill="#fff"/>${fittedText(title,110,140,880,75,editorialInk(project.colors.primary),700)}${fittedText(subtitle,1120,140,1720,31,'#555555',500)}<path d="M110 215H2860" stroke="#D6D6D6" stroke-width="3"/>${content}<path d="M110 1900H2860" stroke="#D6D6D6" stroke-width="3"/>${fittedText(project.englishName || project.name,110,1965,1080,28,'#666666')}<text x="2860" y="1965" text-anchor="end" font-family="Arial,sans-serif" font-size="24" fill="#888">BRAMER · BRAND GUIDELINES</text></svg>`;
+const guide = (project:BrandProject,title:string,subtitle:string,content:string):string => `<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 2970 2100" font-family="Pretendard,Arial,sans-serif">${'<rect width="2970" height="2100" fill="#fff"/>'}${documentHeader(project,title,subtitle)}${content}${documentFooter(project,title)}</svg>`;
 const logo = (project:BrandProject,x:number,y:number,w:number,h:number,mono?:string,mode:LogoFitMode='standard'):string => {
   const asset:LogoAsset|null=project.logo;
   if (!asset) return `<text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" font-size="36" fill="#888">SVG 로고 업로드 필요</text>`;
@@ -258,8 +259,7 @@ function sectionIntroV2(project:BrandProject,title:string,index:string,items:str
     ${fittedText(title.toUpperCase(),120,1680,1830,190,foreground,700)}
     <path d="M2000 300H2820" stroke="${foreground}" stroke-opacity=".3" stroke-width="3"/>
     ${list}
-    <path d="M120 1880H2840" stroke="${foreground}" stroke-opacity=".3" stroke-width="2"/>
-    ${fittedText(project.englishName||project.name,120,1960,1200,29,foreground)}
+    ${documentFooter(project,title,bg)}
   </svg>`;
   return {id,title:title+' System',subtitle:'챕터 구분',section,svg};
 }
