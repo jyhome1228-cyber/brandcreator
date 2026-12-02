@@ -670,12 +670,12 @@ export default function App() {
                     </label>
                     <label className="field">
                       <span>영문 브랜드명 *</span>
-                      <input value={project.englishName} onChange={(e) => updateProject('englishName', e.target.value)} placeholder="Brand name" required aria-label="영문 브랜드명" />
+                      <input value={project.englishName} onChange={(e) => updateProject('englishName', e.target.value)} placeholder="Brand name" required aria-label="영문 브랜드명" /><small className="bramer-field-hint">로고와 공식 문서에서 사용하는 영문 표기를 입력하세요.</small>
                     </label>
                   </div>
                   <label className="field">
-                    <span>브랜드 설명</span>
-                    <textarea value={project.description} onChange={(e) => updateProject('description', e.target.value)} placeholder="브랜드가 추구하는 가치와 주요 서비스를 소개해 주세요." />
+                    <span>브랜드 설명 (선택)</span>
+                    <textarea value={project.description} onChange={(e) => updateProject('description', e.target.value)} placeholder="브랜드가 추구하는 가치와 주요 서비스를 소개해 주세요." /><small className="bramer-field-hint">예: 브랜드가 제공하는 서비스, 주요 고객, 추구하는 가치 등을 2~4문장으로 작성하세요.</small>
                   </label>
                   <div className="field-grid two-column">
                     <label className="field">
