@@ -137,6 +137,21 @@ try{
       count+=2;
     }
   });
+  run('V20 혼합 문자 폭, 긴 단어 줄바꿈 및 생략 안내',()=>{
+    const {fitSize,textWidth,fitParagraph}=loadTs('src/guideline-system/textLayout.ts');
+    const title='나인웍스 WWW International 브랜드 디자인 스튜디오'.repeat(12);
+    const size=fitSize(title,890,84,700);
+    assert.ok(textWidth(title,size,700)<=890+1e-8);
+    const prose='브랜드 소개와 지속 가능한 디자인 기준을 설명합니다. '.repeat(400);
+    const fitted=fitParagraph(prose,2600,780,39,28);
+    assert.ok(fitted.overflow);
+    assert.ok(fitted.lines.at(-1).endsWith('…'));
+    assert.ok(fitted.lines.every(line=>textWidth(line,fitted.size)<=2600+1e-8));
+    const p=fixture('wide');p.englishName=title;p.description=prose;
+    const pages=generateV2Pages(p);
+    assert.ok(pages.find(x=>x.id==='v2-12-brand-overview').svg.includes('일부를 생략했습니다'));
+    assert.ok(!pages.some(x=>/NaN|Infinity/.test(x.svg)));
+  });
   run('17개 항목 정의와 중복 확인',()=>{
     assert.equal(CORE_ITEMS.length,17);
     assert.equal(new Set(CORE_ITEMS.map(item=>item[0])).size,17);
