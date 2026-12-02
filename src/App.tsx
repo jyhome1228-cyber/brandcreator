@@ -370,12 +370,14 @@ export default function App() {
   const exportSingle = (makePage: () => GuidelinePage) => {
     if (exportLock.current) return;
     setExportError('');
+    if (!colorsValid || !rulesValid) { setExportError('컬러와 로고 사용 규정의 입력값을 확인한 후 저장해 주세요.'); return; }
     try { downloadSvg(makePage(), project.englishName || project.name); void recordBetaUsage('export_svg').catch(()=>{}); }
     catch (cause) { console.error('BRAMER SVG export error', cause); setExportError(cause instanceof Error ? cause.message+' 로고와 출력 설정을 확인해 주세요.' : 'SVG 파일을 저장하지 못했습니다. 로고와 출력 설정을 확인해 주세요.'); }
   };
   const exportDocument = async (kind: 'zip' | 'pdf') => {
     if (exportLock.current) return;
     setExportError('');
+    if (!colorsValid || !rulesValid) { setExportError('컬러와 로고 사용 규정의 입력값을 확인한 후 저장해 주세요.'); return; }
     if (!enabledPages.length) { setExportError('저장할 페이지를 하나 이상 선택해 주세요.'); return; }
     exportLock.current = true;
     setExportBusy(kind);
@@ -409,12 +411,14 @@ export default function App() {
     Boolean(project.typography.title && project.typography.body),
   ];
   const setupProgress = Math.round((setupChecks.filter(Boolean).length / setupChecks.length) * 100);
+  const colorsValid = [project.colors.primary,project.colors.secondary,project.colors.accent].every(isHex);
+  const rulesValid = Number.isFinite(project.rules.clearSpace) && project.rules.clearSpace >= .1 && project.rules.clearSpace <= 2 && Number.isFinite(project.rules.minimumPrintMm) && project.rules.minimumPrintMm >= 1 && Number.isFinite(project.rules.minimumDigitalPx) && project.rules.minimumDigitalPx >= 8;
   const stepStatus = {
     1: Boolean(project.name.trim() && project.englishName.trim()),
     2: selectedCategories.length > 0,
     3: Boolean(project.logo),
-    4: Boolean(isHex(project.colors.primary) && project.typography.title && project.typography.body),
-    5: Boolean(project.rules.clearSpace > 0 && project.rules.minimumPrintMm > 0 && project.rules.minimumDigitalPx > 0),
+    4: Boolean(colorsValid && project.typography.title && project.typography.body),
+    5: rulesValid,
   } as const;
   const recommendationsApplied = Boolean(
     project.logo &&
@@ -543,6 +547,8 @@ export default function App() {
       setError('SVG 로고를 먼저 올려 주세요.');
       return;
     }
+    if (!colorsValid) { setSetupStep(4); setError('메인·서브·포인트 컬러를 #123456 형식의 HEX 코드로 입력해 주세요.'); return; }
+    if (!rulesValid) { setSetupStep(5); setError('보호 공간은 0.1~2X, 인쇄 최소 너비는 1mm 이상, 디지털 최소 너비는 8px 이상으로 입력해 주세요.'); return; }
     if (generation.failed || !pages.length) {
       setError('가이드라인을 만들지 못했습니다. 로고와 브랜드 정보를 확인한 후 다시 시도해 주세요.');
       return;
@@ -666,7 +672,7 @@ export default function App() {
                   <div className="field-grid two-column">
                     <label className="field">
                       <span>브랜드명 *</span>
-                      <input value={project.name} onChange={(e) => updateProject('name', e.target.value)} placeholder="브랜드명" required />
+                      <input value={project.name} onChange={(e) => updateProject('name', e.target.value)} placeholder="브랜드명" required /><small className="bramer-field-hint">예: 나인웍스</small>
                     </label>
                     <label className="field">
                       <span>영문 브랜드명 *</span>
@@ -680,7 +686,7 @@ export default function App() {
                   <div className="field-grid two-column">
                     <label className="field">
                       <span>슬로건 (선택)</span>
-                      <input value={project.slogan} onChange={(e) => updateProject('slogan', e.target.value)} placeholder="선택 입력" />
+                      <input value={project.slogan} onChange={(e) => updateProject('slogan', e.target.value)} placeholder="선택 입력" /><small className="bramer-field-hint">예: Design for Growth. 공식 슬로건이 없다면 비워 두세요.</small>
                     </label>
                     <label className="field">
                       <span>가이드라인 제작 연도</span>
@@ -929,9 +935,9 @@ export default function App() {
                               <input
                                 value={project.colors[key]}
                                 onChange={(e) => setProject((previous) => ({ ...previous, colors: { ...previous.colors, [key]: e.target.value } }))}
-                                aria-label={`${({primary:'메인',secondary:'서브',accent:'포인트'})[key]} 컬러 HEX 값`}
+                                aria-invalid={!isHex(project.colors[key])} aria-label={`${({primary:'메인',secondary:'서브',accent:'포인트'})[key]} 컬러 HEX 값`}
                               />
-                            </div>
+                            </div><small className="bramer-field-hint">{!isHex(project.colors[key])?'#123456 형식으로 입력해 주세요.':({primary:'브랜드 대표 색상',secondary:'보조 색상',accent:'강조 색상'})[key]}</small>
                           </label>
                         ))}
                       </div>
@@ -970,7 +976,7 @@ export default function App() {
                     </div>
                     
                   </div>
-                  <div className="bramer-rule-help-row"><span>보호 공간과 최소 너비는 무엇인가요?</span><HelpTip title="로고 보호 공간과 최소 너비">X는 로고의 실제 높이를 기준으로 하는 단위입니다. 0.25X는 로고 높이의 4분의 1만큼 주변 여백을 확보한다는 의미입니다. 최소 너비는 로고의 가로 길이를 기준으로 하며 실제 사용 환경에서 식별성을 확인해 주세요.</HelpTip></div><div className="rules-grid">
+                  <div className="bramer-rule-help-row"><span>보호 공간과 최소 너비는 무엇인가요?</span><HelpTip title="로고 보호 공간과 최소 너비">X는 로고의 실제 높이를 기준으로 하는 단위입니다. 0.25X는 로고 높이의 4분의 1만큼 주변 여백을 확보한다는 의미입니다. 최소 너비는 로고의 가로 길이를 기준으로 하며 실제 사용 환경에서 식별성을 확인해 주세요.</HelpTip></div>{project.logo&&<div className="bramer-rule-help-row"><span>분석 추천값: {project.logo.analysis.recommendation.clearSpace.toFixed(2)}X · {project.logo.analysis.recommendation.minimumPrintMm}mm · {project.logo.analysis.recommendation.minimumDigitalPx}px</span><button type="button" className="bramer-guidance-toggle" onClick={applyLogoRecommendations}>추천값 다시 적용</button></div>}{!rulesValid&&<p className="error-message" role="alert">보호 공간 0.1~2X, 인쇄 1mm 이상, 디지털 8px 이상으로 설정해 주세요.</p>}<div className="rules-grid">
                     <label className="field">
                       <span>로고 보호 공간</span>
                       <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
