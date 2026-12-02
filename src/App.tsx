@@ -353,7 +353,19 @@ export default function App() {
 
   const currentPage = pages.find((page) => page.id === currentId) ?? pages[0];
   const currentPageNumber = Math.max(1, pages.findIndex(page => page.id === currentPage?.id) + 1);
-  const enabledPages = pages.filter((page) => enabled[page.id] !== false);
+  const enabledPages = useMemo(() => pages.filter((page) => enabled[page.id] !== false), [pages, enabled]);
+  // Reuse serialized artwork on selection, navigation and save-state changes.
+  // Keep generation synchronous so an immediate export always sees current data.
+  const pageAssets = useMemo(() => mode==='editor' ? new Map(pages.map(page=>[page.id,{
+    image:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(page.svg),
+    print:scopeSvg(page.svg,'print-'+page.id),
+  }])) : new Map<string,{image:string;print:string}>(), [pages, mode]);
+  const detailMarkup = useMemo(() => mode==='editor' && pageView==='single' && currentPage ? scopeSvg(currentPage.svg,'preview-'+currentPage.id) : '', [mode,pageView,currentPage]);
+  const cardPreviewImages = useMemo(() => mode==='setup' && setupStep===5 && project.logo ? [false,true].map(back=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(generateBusinessCardSvg(project,back))) : [], [mode,setupStep,project]);
+  const coverPreview = useMemo(() => {
+    const cover=mode==='setup'&&setupStep===5?pages.find(page=>page.id==='01-cover'):undefined;
+    return cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cover.svg):'';
+  },[pages,mode,setupStep]);
   const exportSingle = (makePage: () => GuidelinePage) => {
     if (exportLock.current) return;
     setExportError('');
@@ -993,7 +1005,7 @@ export default function App() {
                         <label className="field"><span>앞면 배경</span><select value={getApplicationOptions(project).color} onChange={e=>setProject(prev=>({...prev,applicationOptions:{...prev.applicationOptions,cardColor:e.target.value as ApplicationOptions['cardColor']}}))}><option value="primary">메인 컬러</option><option value="secondary">서브 컬러</option><option value="accent">포인트 컬러</option><option value="white">화이트</option><option value="black">블랙</option></select></label>
                         <label className="field"><span>앞면 로고 위치</span><select value={getApplicationOptions(project).position} onChange={e=>setProject(prev=>({...prev,applicationOptions:{...prev.applicationOptions,cardLogoPosition:e.target.value as ApplicationOptions['cardLogoPosition']}}))}><option value="center">중앙</option><option value="top-left">좌측 상단</option></select></label>
                       </div>
-                      {project.logo && <div className="bramer-card-live-preview">{[false,true].map(back=><figure key={String(back)}><img alt={back?'명함 뒷면':'명함 앞면'} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(generateBusinessCardSvg(project,back))}`}/><figcaption>{back?'뒷면':'앞면'} · {getApplicationOptions(project).width/10} × {getApplicationOptions(project).height/10} mm</figcaption></figure>)}</div>}
+                      {project.logo && <div className="bramer-card-live-preview">{[false,true].map(back=><figure key={String(back)}><img alt={back?'명함 뒷면':'명함 앞면'} src={cardPreviewImages[back?1:0]}/><figcaption>{back?'뒷면':'앞면'} · {getApplicationOptions(project).width/10} × {getApplicationOptions(project).height/10} mm</figcaption></figure>)}</div>}
                     </div>
                     <div className="bramer-v2-export">
                       <strong>응용 디자인 다운로드</strong>
@@ -1050,7 +1062,7 @@ export default function App() {
               </div>
 
               <div className="creator-document-preview" style={{background:'#fff',padding:0,aspectRatio:'297 / 210',minHeight:0,overflow:'hidden'}}>
-                {pages.find(page=>page.id==='01-cover') ? <img alt="가이드라인 표지 미리보기" style={{display:'block',width:'100%',height:'100%',objectFit:'contain'}} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(pages.find(page=>page.id==='01-cover')!.svg)}`} /> : <span>표지 미리보기 준비 중</span>}
+                {coverPreview ? <img alt="가이드라인 표지 미리보기" style={{display:'block',width:'100%',height:'100%',objectFit:'contain'}} src={coverPreview} /> : <span>표지 미리보기 준비 중</span>}
               </div>
 
               <div className="preview-system-grid">
@@ -1207,7 +1219,7 @@ export default function App() {
             </div>
           </div>
           <div className="page-stage">
-            <div className="svg-page" dangerouslySetInnerHTML={{ __html: scopeSvg(currentPage.svg,'preview-'+currentPage.id) }} />
+            <div className="svg-page" dangerouslySetInnerHTML={{ __html: detailMarkup }} />
           </div>
           </div>
           <section hidden={pageView==='single'} className={`bramer-page-gallery ${pageView === 'overview' ? 'is-overview' : ''}`} aria-label="전체 가이드라인 미리보기">
@@ -1223,7 +1235,7 @@ export default function App() {
                   aria-label={`${index + 1}. ${page.subtitle || page.title}${enabled[page.id] === false ? ' (출력 제외)' : ''}`}
                   onClick={() => { setCurrentId(page.id); setPageView('single'); }}>
                   <span className="bramer-page-thumb-paper">
-                    <img loading="lazy" decoding="async" alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(page.svg)}`} />
+                    <img loading="lazy" decoding="async" alt="" src={pageAssets.get(page.id)?.image} />
                   </span>
                   <span className="bramer-page-thumb-meta"><strong>{String(index + 1).padStart(2, '0')}</strong><span>{page.subtitle || page.title}{enabled[page.id] === false ? ' · 출력 제외' : ''}</span></span>
                 </button>
@@ -1276,7 +1288,7 @@ export default function App() {
       </main>
 
       <div className="print-pages" aria-hidden="true">
-        {enabledPages.map((page) => <div className="print-page" key={page.id} dangerouslySetInnerHTML={{ __html: scopeSvg(page.svg,'print-'+page.id) }} />)}
+        {enabledPages.map((page) => <div className="print-page" key={page.id} dangerouslySetInnerHTML={{ __html: pageAssets.get(page.id)?.print || '' }} />)}
       </div>
     </div>
   );
