@@ -443,3 +443,6 @@
  .bramer-create-shell .bramer-card-live-preview figure{min-width:0;margin-inline:0}
  .bramer-create-shell .bramer-card-live-preview img{max-width:100%;height:auto}
 }
+
+/* V22 regression: override earlier fixed-size button declarations. */
+@media screen and (max-width:1024px){.editor-mode .bramer-editor-actions .bramer-editor-exports>button.button{height:auto!important;min-height:44px!important;box-sizing:border-box;padding-block:10px!important}}
