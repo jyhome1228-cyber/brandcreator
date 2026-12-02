@@ -1039,19 +1039,8 @@ export default function App() {
                 <span className="preview-format">A4 · 297×210</span>
               </div>
 
-              <div className="creator-document-preview" style={{ background: isHex(project.colors.primary) ? project.colors.primary : '#111111' }}>
-                <div className="document-topline">
-                  <span>BRAND GUIDELINES</span>
-                  <span>{project.year}</span>
-                </div>
-                <div className="document-hero-title">Brand<br />Guidelines</div>
-                <div className="document-logo-preview">
-                  {project.logo ? <div dangerouslySetInnerHTML={{ __html: project.logo.raw }} /> : <span>LOGO</span>}
-                </div>
-                <div className="document-footer-preview">
-                  <span>{project.englishName || 'Brand Name'}</span>
-                  <span>{project.slogan || 'Visual Identity System'}</span>
-                </div>
+              <div className="creator-document-preview" style={{background:'#fff',padding:0,aspectRatio:'297 / 210',minHeight:0,overflow:'hidden'}}>
+                {pages.find(page=>page.id==='01-cover') ? <img alt="가이드라인 표지 미리보기" style={{display:'block',width:'100%',height:'100%',objectFit:'contain'}} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(pages.find(page=>page.id==='01-cover')!.svg)}`} /> : <span>표지 미리보기 준비 중</span>}
               </div>
 
               <div className="preview-system-grid">
