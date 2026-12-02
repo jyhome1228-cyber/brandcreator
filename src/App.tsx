@@ -358,7 +358,7 @@ export default function App() {
     if (exportLock.current) return;
     setExportError('');
     try { downloadSvg(makePage(), project.englishName || project.name); void recordBetaUsage('export_svg').catch(()=>{}); }
-    catch (cause) { console.error('BRAMER SVG export error', cause); setExportError('SVG 파일을 저장하지 못했습니다. 로고와 출력 설정을 확인해 주세요.'); }
+    catch (cause) { console.error('BRAMER SVG export error', cause); setExportError(cause instanceof Error ? cause.message+' 로고와 출력 설정을 확인해 주세요.' : 'SVG 파일을 저장하지 못했습니다. 로고와 출력 설정을 확인해 주세요.'); }
   };
   const exportDocument = async (kind: 'zip' | 'pdf') => {
     if (exportLock.current) return;
@@ -383,7 +383,7 @@ export default function App() {
       }
     } catch (cause) {
       console.error('BRAMER export error', cause);
-      setExportError(kind === 'pdf' ? 'PDF 저장 창을 열지 못했습니다. 브라우저의 인쇄 기능을 확인한 후 다시 시도해 주세요.' : 'SVG 파일을 묶지 못했습니다. 선택한 페이지를 확인한 후 다시 시도해 주세요.');
+      setExportError(cause instanceof Error ? cause.message+' 선택한 페이지와 로고를 확인해 주세요.' : kind === 'pdf' ? 'PDF 저장 창을 열지 못했습니다. 다시 시도해 주세요.' : 'SVG 파일을 묶지 못했습니다. 다시 시도해 주세요.');
     } finally { exportLock.current = false; setExportBusy(null); }
   };
   const industryLabel = INDUSTRIES.find(item => item.id === industry)?.label ?? '브랜드';
@@ -1137,7 +1137,7 @@ export default function App() {
           </div>
         </div>
       </header>
-      <details className="bramer-export-guide"><summary>저장 및 다운로드 안내</summary><div><p><strong>저장</strong> 현재 브라우저에서 작업을 이어갈 수 있습니다.</p><p><strong>프로젝트 백업</strong> 다른 기기에서 불러올 수 있는 JSON 파일입니다.</p><p><strong>전체 SVG</strong> 선택한 페이지를 SVG 파일로 묶어 ZIP으로 다운로드합니다.</p><p><strong>PDF로 저장</strong> 인쇄 창에서 대상을 PDF로 저장으로 선택하세요. 브라우저에서 저장을 완료해야 합니다.</p></div></details>
+      <details className="bramer-export-guide"><summary>저장 및 다운로드 안내</summary><div><p><strong>저장</strong> 현재 브라우저에서 작업을 이어갈 수 있습니다.</p><p><strong>프로젝트 백업</strong> 다른 기기에서 불러올 수 있는 JSON 파일입니다.</p><p><strong>전체 SVG</strong> 선택한 페이지를 SVG 파일로 묶어 ZIP으로 다운로드합니다.</p><p><strong>PDF로 저장</strong> 인쇄 창에서 대상을 PDF로 저장으로 선택하세요. 브라우저에서 저장을 완료해야 합니다.</p><p><strong>편집 전 확인</strong> SVG의 텍스트는 윤곽선으로 변환되지 않습니다. 사용한 서체를 설치하고 Illustrator에서 색상, 필터, 마스크를 확인하세요.</p><p><strong>인쇄 전 확인</strong> CMYK 수치는 RGB 기반 참고값입니다. 인쇄소의 컬러 프로파일, 별색, 도련, 재단선, 봉투 전개도를 별도로 확인하세요.</p></div></details>
 
       {exportError && <p className="bramer-export-error" role="alert" style={{ padding: "12px 24px" }}>{exportError}</p>}
       <div className="bramer-editor-overview">
