@@ -189,8 +189,8 @@ try{
     assert.ok(page('08-clear-space-2').svg.includes('ALLOWED'));
     assert.ok(page('08-clear-space-2').svg.includes('NOT ALLOWED'));
     assert.ok(!page('08-clear-space-2').svg.includes('Do not stretch'));
-    assert.ok(page('v2-05-incorrect-usage').svg.includes('rotate(14'));
-    assert.ok(page('v2-05-incorrect-usage').svg.includes('scale(1.55 .72)'));
+    assert.ok(page('v2-05-incorrect-usage').svg.includes('rotate(10 2190 635)'));
+    assert.ok(page('v2-05-incorrect-usage').svg.includes('translate(760 1275) scale(1.24 .80) translate(-760 -1275)'));
     assert.ok(page('v2-05-incorrect-usage').svg.includes('LOW CONTRAST'));
     assert.ok(page('11-monochromatic').svg.includes('BLACK ON LIGHT'));
     assert.ok(page('11-monochromatic').svg.includes('WHITE ON DARK'));
@@ -263,6 +263,15 @@ try{
     const page=generateV2Pages(p).find(page=>page.id==='06-grid-system-2').svg;
     assert.ok(page.includes('#C13652') && page.includes('#3053BD'));
     assert.ok(!page.includes('filter="url(#bm-'), 'Multicolor originals stay multicolor on suitable white surface');
+  });
+  run('형광 연두색 표지와 흰색 내지의 제목 대비',()=>{
+    const p=fixture('wide');p.colors.primary='#CEFA58';
+    const pages=generateV2Pages(p);
+    const cover=pages.find(x=>x.id==='01-cover').svg;
+    const primary=pages.find(x=>x.id==='04-signature-logo').svg;
+    assert.match(cover, /fill="#111111" font-size="260"[^>]*>Brand<\/text>/);
+    assert.match(primary, /fill="#111111" font-size="84"[^>]*>LOGO<\/text>/);
+    assert.ok(cover.includes('0 0 0 0 0.066667'),'Dark cover mark');
   });
   // Python stdlib XML parser checks XML well-formedness, namespace closure, ampersands and nested logos.
   execFileSync('python3',['-c',
