@@ -1265,7 +1265,7 @@ export default function App() {
           </div>
 
           <div className="setting-group">
-            <span className="bramer-help-label"><h3>로고 사용 규정</h3><HelpTip title="로고 사용 규정" visual="rules">보호 공간은 로고 주변에 확보할 여백입니다. 인쇄 최소 너비는 mm, 디지털 최소 너비는 px 단위이며 가독성을 확인한 후 최종 확정하세요.</HelpTip></div>
+            <div className="bramer-help-label"><h3>로고 사용 규정</h3><HelpTip title="로고 사용 규정" visual="rules">보호 공간은 로고 주변에 확보할 여백입니다. 인쇄 최소 너비는 mm, 디지털 최소 너비는 px 단위이며 가독성을 확인한 후 최종 확정하세요.</HelpTip></div>
             <label className="field compact">
               <span>로고 보호 공간</span>
               <div className="suffix-input"><input type="number" min="0.1" max="2" step="0.05" value={project.rules.clearSpace} onChange={(e) => setProject((previous) => ({ ...previous, rules: { ...previous.rules, clearSpace: Number(e.target.value) } }))} /><span>X</span></div>
