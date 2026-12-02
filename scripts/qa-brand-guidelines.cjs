@@ -104,6 +104,20 @@ try{
       assert.ok(generateV2Pages(p).find(x=>x.id==='09-minimum-size').svg.includes('DIAGRAM SCALE'));
     }
   });
+  run('오사용 6종 및 통합 문서 프레임 검증',()=>{
+    for(const kind of ['wide','tall','compact','white','multi','padded']){
+      const pages=generateV2Pages(fixture(kind));
+      const misuse=pages.find(x=>x.id==='v2-05-incorrect-usage').svg;
+      assert.equal((misuse.match(/<clipPath id="misuse-clip-/g)||[]).length,6);
+      for(const label of ['KEEP ORIGINAL','DO NOT ROTATE','DO NOT DISTORT','DO NOT RECOLOR','DO NOT ADD EFFECTS','AVOID LOW CONTRAST'])assert.ok(misuse.includes(label));
+      assert.ok(misuse.includes('feDropShadow'));
+      assert.ok(misuse.includes('0.850980')||misuse.includes('0.000000')||misuse.includes('0.976471'),'Forbidden color matrix is generated');
+      for(const page of pages.filter(x=>!['01-cover','18-back-cover','03-logo-section','10-color-section','15-typography-section'].includes(x.id))){
+        assert.equal((page.svg.match(/data-bramer-chrome="header"/g)||[]).length,1,page.id+' header');
+        assert.equal((page.svg.match(/data-bramer-chrome="footer"/g)||[]).length,1,page.id+' footer');
+      }
+    }
+  });
   run('17개 항목 정의와 중복 확인',()=>{
     assert.equal(CORE_ITEMS.length,17);
     assert.equal(new Set(CORE_ITEMS.map(item=>item[0])).size,17);
@@ -231,8 +245,8 @@ try{
     assert.ok(page('08-clear-space-2').svg.includes('ALLOWED'));
     assert.ok(page('08-clear-space-2').svg.includes('NOT ALLOWED'));
     assert.ok(!page('08-clear-space-2').svg.includes('Do not stretch'));
-    assert.ok(page('v2-05-incorrect-usage').svg.includes('rotate(10 2190 635)'));
-    assert.ok(page('v2-05-incorrect-usage').svg.includes('translate(760 1275) scale(1.24 .80) translate(-760 -1275)'));
+    assert.ok(page('v2-05-incorrect-usage').svg.includes('rotate(10 1485 600)'));
+    assert.ok(page('v2-05-incorrect-usage').svg.includes('translate(2410 600) scale(1.24 .80) translate(-2410 -600)'));
     assert.ok(page('v2-05-incorrect-usage').svg.includes('LOW CONTRAST'));
     assert.ok(page('11-monochromatic').svg.includes('BLACK ON LIGHT'));
     assert.ok(page('11-monochromatic').svg.includes('WHITE ON DARK'));
