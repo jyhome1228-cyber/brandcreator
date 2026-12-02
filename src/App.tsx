@@ -7,7 +7,6 @@ import { recordVisit } from './visitorStats';
 import { recordBetaUsage } from './firebaseBetaRegistration';
 import TechnicalManifesto from './TechnicalManifesto';
 import WelcomeExperience from './WelcomeExperience';
-import { hasLocalBetaRegistration } from './betaLocalAccess';
 import Dashboard from './Dashboard';
 import ProjectLibrary from './ProjectLibrary';
 import HelpView from './HelpView';
@@ -82,25 +81,12 @@ export default function App() {
     // Firebase anonymous auth + published Firestore rules.
     void recordVisit().catch(() => { /* Tracking must never block the website. */ });
   }, [mode]);
-  const [welcomeLanguage, setWelcomeLanguage] = useState<'ko'|'en'>(() => {
+  const [welcomeLanguage] = useState<'ko'|'en'>(() => {
     try { return localStorage.getItem('bramer-site-language')==='en'?'en':'ko'; } catch { return 'ko'; }
   });
-  // Beta registration currently remains browser-local, not server authorization.
-  const hasBetaSession = () => {
-    try {
-      return sessionStorage.getItem('bramer-beta-session-v1') === 'active' &&
-        hasLocalBetaRegistration();
-    } catch { return false; }
-  };
   const openManifesto = () => {
     window.location.hash = '/technology';
     setMode('manifesto');
-    window.scrollTo({top:0,behavior:'instant'});
-  };
-  const enterBetaFromManifesto = () => {
-    try {sessionStorage.setItem('bramer-open-registration-v1','1');} catch { /* Optional flag */ }
-    window.location.hash = '/';
-    setMode('landing');
     window.scrollTo({top:0,behavior:'instant'});
   };
     const goToDashboard = () => {
@@ -113,18 +99,13 @@ export default function App() {
     setShowFirstCoach(true);
     goToDashboard();
   };
-  const enterWorkspace = (newRegistration = false) => {
-    if(newRegistration) {
-      try {setWelcomeLanguage(localStorage.getItem('bramer-site-language')==='en'?'en':'ko');} catch {setWelcomeLanguage('ko');}
-      window.location.hash = '/welcome';
-      setMode('welcome');
-      window.scrollTo({top:0,behavior:'instant'});
-      return;
-    }
-    goToDashboard();
+  const enterWorkspace = () => {
+    window.location.hash = '/create';
+    setMode('setup');
+    window.scrollTo({top:0,behavior:'instant'});
   };
+  const enterBetaFromManifesto = enterWorkspace;
   const navigateWorkspace = (view: 'dashboard' | 'guide') => {
-    if (!hasBetaSession()) { enterBetaFromManifesto(); return; }
     if (view === 'guide') {
       window.location.hash = '/guide';
       setMode('guide');
@@ -155,18 +136,6 @@ export default function App() {
     window.addEventListener('hashchange', syncRoute);
     return () => window.removeEventListener('hashchange', syncRoute);
   }, []);
-  // Keep every workspace page behind the same registration gate, including
-  // deep links and the public site's Industry Guide navigation.
-  useEffect(() => {
-    const protectedModes = ['dashboard','guide','setup','editor','projects','help','welcome'];
-    if (!protectedModes.includes(mode) || hasBetaSession()) return;
-    try {
-      sessionStorage.setItem('bramer-open-registration-v1','1');
-    } catch { /* Browsers may restrict storage */ }
-    window.history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
-    setMode('landing');
-    window.scrollTo({top:0,behavior:'instant'});
-  }, [mode]);
   const [setupStep, setSetupStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [currentId, setCurrentId] = useState('01-cover');
   const [pageView, setPageView] = useState<'overview' | 'single'>('overview');
@@ -289,19 +258,16 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [saveStatus]);
   const openHelp = () => {
-    if (!hasBetaSession()) { enterBetaFromManifesto(); return; }
     window.location.hash = '/help';
     setMode('help');
     window.scrollTo({top:0,behavior:'instant'});
   };
   const openGuide = () => {
-    if (!hasBetaSession()) { enterBetaFromManifesto(); return; }
     window.location.hash = '/guide';
     setMode('guide');
     window.scrollTo({top:0,behavior:'instant'});
   };
   const openProjectLibrary = async () => {
-    if (!hasBetaSession()) { enterBetaFromManifesto(); return; }
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     if (hasDraftContent() && !(await saveToBrowser())) {
       window.alert('현재 프로젝트를 저장하지 못했습니다. 작업 화면에서 다시 저장해 주세요.');
@@ -313,7 +279,6 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
   const createNewProject = async (nextIndustry?: IndustryId) => {
-    if (!hasBetaSession()) { enterBetaFromManifesto(); return; }
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     if (hasDraftContent() && !(await saveToBrowser())) {
       window.alert('현재 프로젝트를 저장하지 못했습니다. 작업을 보호하기 위해 새 프로젝트 생성을 중단합니다. JSON 백업 후 다시 시도해 주세요.');
@@ -575,11 +540,6 @@ export default function App() {
   };
 
   if (!hydrated && (mode==='setup' || mode==='editor')) return <div className="bramer-loading-project" role="status">저장된 프로젝트 확인 중...</div>;
-  // Never render protected workspace UI until an explicit local beta session exists.
-  // This is a client-side UX gate; server-side access control is a separate requirement.
-  if (!hasBetaSession() && ['dashboard','guide','setup','editor','projects','help','welcome'].includes(mode)) {
-    return null;
-  }
   if (mode === 'admin') return <AdminDashboard onHome={goHome}/>;
   if (mode === 'manifesto') return <TechnicalManifesto onHome={goHome} onBeta={enterBetaFromManifesto}/>;
   if (mode === 'projects') return <ProjectLibrary projects={savedProjects}
@@ -594,9 +554,9 @@ export default function App() {
     view={mode}
     onNavigate={navigateWorkspace}
     onHome={goHome}
-    onProjects={()=>{if(!hasBetaSession()){enterBetaFromManifesto();return;}void openProjectLibrary();}}
+    onProjects={()=>{void openProjectLibrary();}}
     onHelp={openHelp}
-    onCreate={(nextIndustry) => { if(!hasBetaSession()) {enterBetaFromManifesto();return;} void createNewProject(nextIndustry); }}
+    onCreate={(nextIndustry) => {  void createNewProject(nextIndustry); }}
     onContinue={() => { window.location.hash = '/create'; setMode('setup'); }}
     onImport={event => void restoreProject(event)}
     currentProject={project.name.trim() || undefined}
