@@ -324,30 +324,30 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
         <GuidelinePreview english={en}/>
       </section>
 
-      <section className="bramer-home-steps-section" id="how">
+      <section className="bramer-home-steps-section bramer-process-refined" id="how">
         <div className="bramer-home-section-heading" data-reveal>
-          
-          <h2>{tr("가이드라인 제작 방법","How to create your guidelines")}</h2>
-          <p>{tr("브랜드 정보 입력부터 파일 저장까지.","From brand information to file export.")}</p>
+          <h2>{tr("로고에서 브랜드 가이드라인까지","From logo to brand guidelines")}</h2>
+          <p>{tr("브랜드 정보를 입력하고, 사용 기준을 검토한 뒤 필요한 문서를 저장하세요.","Enter your brand information, review usage standards, and export the pages you need.")}</p>
         </div>
         <div className="bramer-home-process" data-reveal>
           <div className="bramer-process-list">
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>01</span></div>
-              <div className="bramer-process-copy"><h3>{tr('브랜드 정보 입력','Enter brand information')}</h3><p>{tr('브랜드명을 입력하고 SVG 로고를 올려 주세요. 컬러와 서체도 선택할 수 있습니다.','Enter your brand name, upload an SVG logo and choose your colors and fonts.')}</p></div>
-              <div className="bramer-process-graphic bramer-process-graphic-logo" aria-hidden="true"><span>BRAND.</span><i/></div>
+              <div className="bramer-process-copy"><h3>{tr('브랜드 정보 등록','Set up your brand')}</h3><p>{tr('브랜드명과 SVG 로고를 등록하고 브랜드의 업종, 컬러, 서체를 설정하세요. 입력한 정보는 가이드라인 전체에 반영됩니다.','Enter your brand name and SVG logo, then choose your industry, colors and typefaces. Your inputs inform the entire guideline.')}</p><small>{tr('브랜드명 · SVG 로고 · 컬러 · 서체','Brand name · SVG logo · Colors · Typefaces')}</small></div>
+              <div className="bramer-process-graphic bramer-process-graphic-logo bramer-process-demo" aria-hidden="true"><svg viewBox="0 0 320 192" role="presentation"><rect x="20" y="16" width="280" height="160" rx="4" fill="#171717" stroke="#484848"/><path d="M20 41H300" stroke="#484848"/><circle cx="34" cy="28" r="2" fill="#777"/><circle cx="43" cy="28" r="2" fill="#777"/><circle cx="52" cy="28" r="2" fill="#777"/><text x="35" y="60" fill="#aaa" fontSize="10">BRAND NAME</text><rect x="35" y="67" width="250" height="22" rx="2" fill="#252525" stroke="#555"/><text x="43" y="82" fill="#eee" fontSize="11">BRAND STUDIO</text><rect x="35" y="99" width="151" height="62" rx="2" fill="none" stroke="#777" strokeDasharray="3 3"/><text x="110" y="135" fill="#eee" textAnchor="middle" fontSize="24" fontWeight="700">BRAND.</text><rect x="198" y="99" width="27" height="28" fill="#eee"/><rect x="229" y="99" width="27" height="28" fill="#777"/><rect x="260" y="99" width="25" height="28" fill="#393939" stroke="#777"/><text x="198" y="151" fontSize="21" fill="#eee" fontWeight="600">Aa</text><text x="235" y="151" fontSize="13" fill="#aaa">Aa</text></svg></div>
             </article>
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>02</span></div>
-              <div className="bramer-process-copy"><h3>{tr('사용 규정 확인','Review usage rules')}</h3><p>{tr('자동으로 제안된 로고 보호 공간과 최소 크기를 확인하고 조정하세요.','Review and adjust suggested logo clear space and minimum sizes.')}</p></div>
-              <div className="bramer-process-graphic bramer-process-graphic-grid" aria-hidden="true"><span>B.</span><i/></div>
+              <div className="bramer-process-copy"><h3>{tr('브랜드 사용 기준 설정','Define usage standards')}</h3><p>{tr('SVG 분석으로 제안된 로고 보호 공간과 최소 너비를 확인하세요. 실제 브랜드 운영 환경에 맞게 추천값과 응용 디자인 정보를 조정할 수 있습니다.','Review suggested clear space and minimum logo widths based on SVG analysis. Adjust the recommendations and application details to suit your brand.')}</p><small>{tr('로고 분석 · 보호 공간 · 최소 너비 · 응용 디자인','Logo analysis · Clear space · Minimum width · Applications')}</small></div>
+              <div className="bramer-process-graphic bramer-process-graphic-grid bramer-process-demo" aria-hidden="true"><svg viewBox="0 0 320 192" role="presentation"><rect x="20" y="16" width="280" height="160" rx="4" fill="#171717" stroke="#484848"/>{Array.from({length:13},(_,i)=><path key={'v'+i} d={'M'+(28+i*22)+' 17V175'} stroke="#303030"/>)}{Array.from({length:7},(_,i)=><path key={'h'+i} d={'M21 '+(27+i*23)+'H299'} stroke="#303030"/>)}<rect x="72" y="36" width="176" height="92" fill="#262626" stroke="#888" strokeDasharray="4 3"/><rect x="87" y="51" width="146" height="62" fill="#171717" stroke="#ddd"/><text x="160" y="91" textAnchor="middle" fontSize="30" fontWeight="700" fill="#eee">BRAND.</text><path d="M258 51V113M253 51H263M253 113H263" stroke="#bbb"/><text x="268" y="85" fill="#bbb" fontSize="11">X</text><path d="M87 142H233M87 138V146M233 138V146" stroke="#aaa"/><text x="160" y="159" textAnchor="middle" fontSize="10" fill="#bbb">MIN. WIDTH</text><text x="160" y="30" textAnchor="middle" fill="#aaa" fontSize="9">0.25X</text></svg></div>
             </article>
             <article className="bramer-process-step">
               <div className="bramer-process-index"><span>03</span></div>
-              <div className="bramer-process-copy"><h3>{tr('가이드라인 저장','Export your guidelines')}</h3><p>{tr('완성된 페이지를 확인하고 필요한 항목을 선택해 PDF 또는 SVG로 저장하세요.','Review the pages, select what you need and export to PDF or SVG.')}</p></div>
-              <div className="bramer-process-graphic bramer-process-graphic-pages" aria-hidden="true"><i/><i/><i/><span>GUIDELINES</span></div>
+              <div className="bramer-process-copy"><h3>{tr('가이드라인 확인 및 저장','Review and export')}</h3><p>{tr('17개 기본 항목으로 구성된 26페이지 가이드라인을 확인하세요. 필요한 페이지를 선택해 PDF 또는 편집 가능한 SVG로 저장할 수 있습니다.','Review the 26-page guideline covering 17 core items. Select the pages you need and save them as PDF or editable SVG files.')}</p><small>{tr('전체 미리보기 · PDF · SVG · 프로젝트 백업','Page preview · PDF · SVG · Project backup')}</small></div>
+              <div className="bramer-process-graphic bramer-process-graphic-pages bramer-process-demo" aria-hidden="true"><svg viewBox="0 0 320 192" role="presentation"><rect x="20" y="16" width="280" height="160" rx="4" fill="#171717" stroke="#484848"/>{[0,1,2,3].map(i=><g key={i} transform={'translate('+(34+i%2*131)+' '+(29+Math.floor(i/2)*58)+')'}><rect width="120" height="51" fill={i===0?'#333':'#f0f0f0'}/>{i===0?<text x="60" y="29" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">BRAND.</text>:<><text x="5" y="10" fontSize="5.5" fill="#222">{['','PRIMARY LOGO','COLOR SYSTEM','TYPOGRAPHY'][i]}</text><path d="M5 14H115M5 45H115" stroke="#aaa" strokeWidth=".5"/>{i===1?<text x="60" y="32" textAnchor="middle" fontSize="12" fontWeight="700" fill="#222">BRAND.</text>:i===2?<><rect x="9" y="20" width="34" height="19" fill="#222"/><rect x="45" y="20" width="34" height="19" fill="#aaa"/><rect x="81" y="20" width="30" height="19" fill="#555"/></>:<text x="9" y="33" fill="#222" fontSize="14">Aa Bb Cc</text>}</>}</g>)}<rect x="34" y="150" width="120" height="15" fill="#292929" stroke="#777"/><rect x="165" y="150" width="120" height="15" fill="#eee"/><text x="94" y="160.5" textAnchor="middle" fontSize="8" fill="#eee">SVG</text><text x="225" y="160.5" textAnchor="middle" fontSize="8" fill="#222">PDF</text></svg></div>
             </article>
           </div>
+          <div className="bramer-process-cta"><button type="button" className="bramer-home-primary" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button><p>{tr('회원가입 없이 바로 제작할 수 있습니다.','Create without signing up.')}</p></div>
         </div>
       </section>
 
