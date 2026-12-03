@@ -8,16 +8,14 @@ export const QUESTIONS=[
  ['overall','전체 만족도']
 ] as const;
 export type ScoreKey=typeof QUESTIONS[number][0];
-export type FeedbackInput={role:string;experience:string;device:string;scores:Record<ScoreKey,number>;good:string;improve:string;consent:boolean};
+export type FeedbackInput={name:string;phone:string;scores:Record<ScoreKey,number>;good:string;improve:string;consent:boolean};
 export type FeedbackRecord=FeedbackInput & {id:string;createdAt:string};
 const root='https://firestore.googleapis.com/v1/projects/'+firebaseWebConfig.projectId+'/databases/(default)/documents';
-export const roles=['브랜드·시각디자이너','기타 디자인 분야','기업·브랜드 담당자','학생·연구자','기타'];
-export const experiences=['실제 가이드라인 제작','실행 예시 체험','서비스 둘러보기'];
-export const devices=['PC','태블릿','스마트폰'];
 export async function submitFeedback(input:FeedbackInput){
- if(!roles.includes(input.role)||!experiences.includes(input.experience)||!devices.includes(input.device)||!input.consent||QUESTIONS.some(([k])=>!Number.isInteger(input.scores[k])||input.scores[k]<1||input.scores[k]>5)||input.good.length>2000||input.improve.length>2000)throw Error('필수 항목과 응답 내용을 확인해 주세요.');
+ const name=input.name.trim().normalize('NFC'),phone=input.phone.replace(/[-\s]/g,'');
+ if(!name||name.length>40||!/^\d{9,11}$/.test(phone)||!input.consent||QUESTIONS.some(([k])=>!Number.isInteger(input.scores[k])||input.scores[k]<1||input.scores[k]>5)||input.good.length>2000||input.improve.length>2000)throw Error('필수 항목과 응답 내용을 확인해 주세요.');
  const {uid,token}=await getAnonymousFirebaseIdentity();
- const fields={role:{stringValue:input.role},experience:{stringValue:input.experience},device:{stringValue:input.device},scores:{mapValue:{fields:Object.fromEntries(QUESTIONS.map(([k])=>[k,{integerValue:String(input.scores[k])}]))}},good:{stringValue:input.good.trim()},improve:{stringValue:input.improve.trim()},consent:{booleanValue:true},createdAt:{timestampValue:new Date().toISOString()}};
+ const fields={name:{stringValue:name},phone:{stringValue:phone},scores:{mapValue:{fields:Object.fromEntries(QUESTIONS.map(([k])=>[k,{integerValue:String(input.scores[k])}]))}},good:{stringValue:input.good.trim()},improve:{stringValue:input.improve.trim()},consent:{booleanValue:true},createdAt:{timestampValue:new Date().toISOString()}};
  const response=await fetch(root+'/feedback?documentId='+encodeURIComponent(uid),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({fields})});
  if(response.ok)return;
  const body=await response.json().catch(()=>({}));
@@ -35,7 +33,7 @@ export async function readFeedback(token:string,signal?:AbortSignal):Promise<Fee
  const data=await response.json() as {documents?:Array<{name:string;fields:Record<string,any>}>;nextPageToken?:string};
  for(const d of data.documents||[]){
  const f=d.fields||{};
- rows.push({id:d.name.split('/').pop()||'',role:f.role?.stringValue||'',experience:f.experience?.stringValue||'',device:f.device?.stringValue||'',scores:Object.fromEntries(QUESTIONS.map(([k])=>[k,Number(f.scores?.mapValue?.fields?.[k]?.integerValue)||0])) as Record<ScoreKey,number>,good:f.good?.stringValue||'',improve:f.improve?.stringValue||'',consent:f.consent?.booleanValue===true,createdAt:f.createdAt?.timestampValue||''});
+ rows.push({id:d.name.split('/').pop()||'',name:f.name?.stringValue||'',phone:f.phone?.stringValue||'',scores:Object.fromEntries(QUESTIONS.map(([k])=>[k,Number(f.scores?.mapValue?.fields?.[k]?.integerValue)||0])) as Record<ScoreKey,number>,good:f.good?.stringValue||'',improve:f.improve?.stringValue||'',consent:f.consent?.booleanValue===true,createdAt:f.createdAt?.timestampValue||''});
  }
  next=data.nextPageToken||'';
  }while(next);
