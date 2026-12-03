@@ -266,6 +266,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
           <a href="#preview">{tr("서비스 소개","Overview")}</a>
           <a href="#how">{tr("이용 방법","How it works")}</a>
           <a href="#/demo">{tr("실행 예시","Live demo")}</a>
+          <a href="#/feedback">{tr("후기 등록","Feedback")}</a>
           <a href="#/guide">{tr("업종별 가이드","Industry guide")}</a>
           <a href="#/technology" onClick={event=>{event.preventDefault();onManifesto()}}>{tr("기술 소개","Technology")}</a>
         </nav>
@@ -282,6 +283,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
         <a href="#preview" onClick={() => setMobileMenuOpen(false)}>{tr("서비스 소개","Overview")}</a>
         <a href="#how" onClick={() => setMobileMenuOpen(false)}>{tr("이용 방법","How it works")}</a>
         <a href="#/demo" onClick={() => setMobileMenuOpen(false)}>{tr("실행 예시","Live demo")}</a>
+        <a href="#/feedback" onClick={() => setMobileMenuOpen(false)}>{tr("후기 등록","Feedback")}</a>
         <a href="#/guide" onClick={() => setMobileMenuOpen(false)}>{tr("업종별 가이드","Industry guide")}</a>
         <a href="#/technology" onClick={event => {event.preventDefault();setMobileMenuOpen(false);onManifesto()}}>{tr("기술 소개","Technology")}</a>
       </nav>
@@ -402,6 +404,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
             <a href="#preview">{tr('가이드라인 미리보기','Guideline preview')}</a>
             <a href="#how">{tr('이용 방법','How it works')}</a>
             <a href="#/demo">{tr('실행 예시','Live demo')}</a>
+            <a href="#/feedback">{tr('후기 등록','Feedback')}</a>
           </div>
           <div className="bramer-footer-col"><h3>{tr('가이드','Guides')}</h3>
             <a href="#/guide">{tr('업종별 가이드','Industry guide')}</a>
