@@ -376,7 +376,7 @@ try{
  const mobileLandingWidth=await mp.evaluate(()=>({screen:innerWidth,page:document.documentElement.scrollWidth}));
  assert.ok(mobileLandingWidth.page<=mobileLandingWidth.screen+3,'Mobile landing overflow '+JSON.stringify(mobileLandingWidth));
  await mp.getByRole('button',{name:'메뉴 열기'}).click();
- assert.equal(await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link').count(),5,'Mobile navigation should expose all five pages');
+ assert.equal(await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link').count(),6,'Mobile navigation should expose all six pages');
  await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link',{name:'이용 방법'}).click();
  assert.equal(await mp.getByRole('button',{name:'메뉴 열기'}).count(),1,'Mobile navigation closes after selection');
  await mp.getByRole('button',{name:'메뉴 열기'}).click();
@@ -548,6 +548,23 @@ try{
  assert.equal(await demo.locator('.execution-steps button[aria-current=step]').innerText(),'01\n브랜드 정보');
  await demo.close();
  pass('ELEVOS demo actual 26-page generation, preview and replay controls');
+ const feedbackPage=await context.newPage();
+ await feedbackPage.route('**/accounts:signUp?*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({idToken:testIdToken,localId:'qaAnonymousBrowserTester0001',refreshToken:'qa-refresh',expiresIn:'3600'})}));
+ let feedbackPayload=null;
+ await feedbackPage.route('**/documents/feedback?documentId=*',async route=>{feedbackPayload=route.request().postDataJSON();await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({name:'feedback/qa'})})});
+ await feedbackPage.goto(url+'#/feedback',{waitUntil:'domcontentloaded'});
+ await feedbackPage.locator('.feedback-field select').nth(0).selectOption('브랜드·시각디자이너');
+ await feedbackPage.locator('.feedback-field select').nth(1).selectOption('실제 가이드라인 제작');
+ await feedbackPage.locator('.feedback-field select').nth(2).selectOption('PC');
+ for(const key of ['ease','clarity','design','utility','overall'])await feedbackPage.locator('input[name="'+key+'"][value="5"]').check();
+ await feedbackPage.locator('textarea').first().fill('QA feedback');
+ await feedbackPage.locator('.feedback-consent input').check();
+ await feedbackPage.getByRole('button',{name:'후기 등록하기'}).click();
+ await feedbackPage.getByText('후기가 등록되었습니다.').waitFor();
+ assert.equal(feedbackPayload.fields.scores.mapValue.fields.overall.integerValue,'5');
+ assert.equal(feedbackPayload.fields.consent.booleanValue,true);
+ await feedbackPage.close();
+ pass('feedback form submits validated anonymous response');
  await mobile.close();await context.close();
  console.log('BRAMER browser QA PASSED',count,'checks');
 } catch(error){
