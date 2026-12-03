@@ -1,3 +1,4 @@
+import {FeedbackAdmin} from './FeedbackView';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import BramerLogo from './components/BramerLogo';
 import { firebaseProjectId, signInAdmin, loadAdminData, restoreAdminSession, persistAdminSession, clearAdminSession, hasRememberedAdminSession, type AdminSession, type BetaTester, type UsageEvent } from './firebaseAdmin';
@@ -5,10 +6,10 @@ import { fetchDailyVisits, latestDays, checkVisitConnectivity, lastVisitRecordSt
 
 import {fetchUsageTotals,type UsageTotals} from './usageTotals';
 
-type AdminSection = 'overview' | 'visitors' | 'testers' | 'events';
+type AdminSection = 'overview' | 'visitors' | 'testers' | 'events' | 'feedback';
 type Props = { onHome: () => void };
 const sectionNames: Record<AdminSection,string> = {
-  overview:'대시보드', visitors:'방문 기록', testers:'베타테스터', events:'이용 기록',
+  overview:'대시보드', visitors:'방문 기록', testers:'베타테스터', events:'이용 기록', feedback:'테스트 후기',
 };
 const eventNames: Record<string,string> = {
   registration:'베타 등록',
@@ -53,6 +54,7 @@ export default function AdminDashboard({onHome}:Props) {
   const [events,setEvents]=useState<UsageEvent[]>([]);
   const [section,setSection]=useState<AdminSection>('overview');
   const [search,setSearch]=useState('');
+  const [feedbackRevision,setFeedbackRevision]=useState(0);
   const [occupation,setOccupation]=useState('all');
   const [menuOpen,setMenuOpen]=useState(false);
   const [adminSession,setAdminSession]=useState<AdminSession|null>(null);
@@ -181,7 +183,7 @@ export default function AdminDashboard({onHome}:Props) {
     setTesters([]);setEvents([]);setVisits([]);setVisitReady(false);setVisitError('');setError('');
     setSection('overview');setSearch('');setOccupation('all');
   }
-  const privateSection = section === 'testers' || section === 'events';
+  const privateSection = section === 'testers' || section === 'events' || section === 'feedback';
   const available = visitReady;
   const activeTesters=useMemo(()=>{
     const normalized=search.trim().toLocaleLowerCase('ko-KR');
@@ -285,7 +287,7 @@ export default function AdminDashboard({onHome}:Props) {
         <div className="bramer-admin-side-label">BRAMER WORKSPACE</div>
         <strong>운영 관리</strong>
         <nav aria-label="관리자 메뉴">
-          {(['overview','visitors','testers','events'] as AdminSection[]).map(value=><button key={value}
+          {(['overview','visitors','testers','events','feedback'] as AdminSection[]).map(value=><button key={value}
             type="button" className={section===value?'active':''}
             aria-current={section===value?'page':undefined} onClick={()=>selectSection(value)}>
             {sectionNames[value]}</button>)}
@@ -303,13 +305,13 @@ export default function AdminDashboard({onHome}:Props) {
           <div className="bramer-admin-title-actions">
             <button type="button" className="bramer-admin-mobile-nav" aria-expanded={menuOpen}
               onClick={()=>setMenuOpen(open=>!open)}>메뉴</button>
-            <button type="button" onClick={()=>{void refreshVisits();void refreshTotals();if(sessionRef.current)void loadPrivateData(sessionRef.current);}} disabled={visitLoading||privateLoading}>
+            <button type="button" onClick={()=>{void refreshVisits();void refreshTotals();setFeedbackRevision(n=>n+1);if(sessionRef.current)void loadPrivateData(sessionRef.current);}} disabled={visitLoading||privateLoading}>
               {visitLoading||privateLoading?'조회 중':'새로고침'}
             </button>
           </div>
         </div>
         {menuOpen?<nav className="bramer-admin-mobile-menu" aria-label="모바일 관리자 메뉴">
-          {(['overview','visitors','testers','events'] as AdminSection[]).map(value=><button key={value} type="button"
+          {(['overview','visitors','testers','events','feedback'] as AdminSection[]).map(value=><button key={value} type="button"
             onClick={()=>selectSection(value)}>{sectionNames[value]}</button>)}</nav>:null}
 
         {(section === 'overview' || section === 'visitors') && (!visitReady || visitError) ? <section className="bramer-admin-setup-banner">
@@ -435,7 +437,7 @@ export default function AdminDashboard({onHome}:Props) {
               </div>
               {adminSession?<TesterTable testers={activeTesters}/>:<div className="bramer-admin-empty">{restoringAdmin?'등록자 정보를 불러오는 중입니다.':'최초 관리자 연결 후 등록자 정보를 확인할 수 있습니다.'}</div>}
             </section>
-          </>:<section className="bramer-admin-panel bramer-admin-table-panel">
+          </>:section==='feedback'? (adminSession?<FeedbackAdmin token={adminSession.token} revision={feedbackRevision}/>:<div className="bramer-admin-empty">관리자 인증 후 테스트 후기를 확인할 수 있습니다.</div>):<section className="bramer-admin-panel bramer-admin-table-panel">
             <div className="bramer-admin-list-head"><div><h2>이용 기록</h2>
               <p>최근 기록부터 표시 · {validData?`총 ${sortedEvents.length}건`:'관리자 인증 필요'}</p></div>
               <button type="button" onClick={exportEvents} disabled={!validData}>CSV 내보내기</button></div>
