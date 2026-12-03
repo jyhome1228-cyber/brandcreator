@@ -265,6 +265,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
         <nav aria-label={tr("메인 메뉴", "Main navigation")} className="bramer-site-menu">
           <a href="#preview">{tr("서비스 소개","Overview")}</a>
           <a href="#how">{tr("이용 방법","How it works")}</a>
+          <a href="#/demo">{tr("실행 예시","Live demo")}</a>
           <a href="#/guide">{tr("업종별 가이드","Industry guide")}</a>
           <a href="#/technology" onClick={event=>{event.preventDefault();onManifesto()}}>{tr("기술 소개","Technology")}</a>
         </nav>
@@ -280,6 +281,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
       <nav id="bramer-mobile-site-nav" className={`bramer-mobile-menu ${mobileMenuOpen ? 'open' : ''}`} aria-label={tr("모바일 메뉴","Mobile navigation")} aria-hidden={!mobileMenuOpen}>
         <a href="#preview" onClick={() => setMobileMenuOpen(false)}>{tr("서비스 소개","Overview")}</a>
         <a href="#how" onClick={() => setMobileMenuOpen(false)}>{tr("이용 방법","How it works")}</a>
+        <a href="#/demo" onClick={() => setMobileMenuOpen(false)}>{tr("실행 예시","Live demo")}</a>
         <a href="#/guide" onClick={() => setMobileMenuOpen(false)}>{tr("업종별 가이드","Industry guide")}</a>
         <a href="#/technology" onClick={event => {event.preventDefault();setMobileMenuOpen(false);onManifesto()}}>{tr("기술 소개","Technology")}</a>
       </nav>
@@ -347,7 +349,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
               <div className="bramer-process-graphic bramer-process-graphic-pages bramer-process-demo" aria-hidden="true"><svg viewBox="0 0 320 192" role="presentation"><rect x="20" y="16" width="280" height="160" rx="4" fill="#171717" stroke="#484848"/>{[0,1,2,3].map(i=><g key={i} transform={'translate('+(34+i%2*131)+' '+(29+Math.floor(i/2)*58)+')'}><rect width="120" height="51" fill={i===0?'#333':'#f0f0f0'}/>{i===0?<text x="60" y="29" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">BRAND.</text>:<><text x="5" y="10" fontSize="5.5" fill="#222">{['','PRIMARY LOGO','COLOR SYSTEM','TYPOGRAPHY'][i]}</text><path d="M5 14H115M5 45H115" stroke="#aaa" strokeWidth=".5"/>{i===1?<text x="60" y="32" textAnchor="middle" fontSize="12" fontWeight="700" fill="#222">BRAND.</text>:i===2?<><rect x="9" y="20" width="34" height="19" fill="#222"/><rect x="45" y="20" width="34" height="19" fill="#aaa"/><rect x="81" y="20" width="30" height="19" fill="#555"/></>:<text x="9" y="33" fill="#222" fontSize="14">Aa Bb Cc</text>}</>}</g>)}<rect x="34" y="150" width="120" height="15" fill="#292929" stroke="#777"/><rect x="165" y="150" width="120" height="15" fill="#eee"/><text x="94" y="160.5" textAnchor="middle" fontSize="8" fill="#eee">SVG</text><text x="225" y="160.5" textAnchor="middle" fontSize="8" fill="#222">PDF</text></svg></div>
             </article>
           </div>
-          <div className="bramer-process-cta"><button type="button" className="bramer-home-primary" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button><p>{tr('회원가입 없이 바로 제작할 수 있습니다.','Create without signing up.')}</p></div>
+          <div className="bramer-process-cta"><a href="#/demo" className="bramer-demo-link">{tr("ELEVOS 실행 예시 보기","View ELEVOS live demo")}</a><button type="button" className="bramer-home-primary" onClick={startUsing}>{tr('무료로 사용하기','Start for free')}</button><p>{tr('회원가입 없이 바로 제작할 수 있습니다.','Create without signing up.')}</p></div>
         </div>
       </section>
 
@@ -399,6 +401,7 @@ export default function Landing({ onStart, onManifesto }: LandingProps) {
           <div className="bramer-footer-col"><h3>BRAMER</h3>
             <a href="#preview">{tr('가이드라인 미리보기','Guideline preview')}</a>
             <a href="#how">{tr('이용 방법','How it works')}</a>
+            <a href="#/demo">{tr('실행 예시','Live demo')}</a>
           </div>
           <div className="bramer-footer-col"><h3>{tr('가이드','Guides')}</h3>
             <a href="#/guide">{tr('업종별 가이드','Industry guide')}</a>
