@@ -122,11 +122,13 @@ service cloud.firestore {
     match /feedback/{uid} {
       allow get, list: if isAdmin();
       allow create: if anonymousVisit() && request.auth.uid == uid
-        && request.resource.data.keys().hasAll(['role','experience','device','scores','good','improve','consent','createdAt'])
-        && request.resource.data.keys().hasOnly(['role','experience','device','scores','good','improve','consent','createdAt'])
-        && request.resource.data.role in ['브랜드·시각디자이너','기타 디자인 분야','기업·브랜드 담당자','학생·연구자','기타']
-        && request.resource.data.experience in ['실제 가이드라인 제작','실행 예시 체험','서비스 둘러보기']
-        && request.resource.data.device in ['PC','태블릿','스마트폰']
+        && request.resource.data.keys().hasAll(['name','phone','scores','good','improve','consent','createdAt'])
+        && request.resource.data.keys().hasOnly(['name','phone','scores','good','improve','consent','createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{9,11}$')
         && request.resource.data.scores is map
         && request.resource.data.scores.keys().hasAll(['ease','clarity','design','utility','overall'])
         && request.resource.data.scores.keys().hasOnly(['ease','clarity','design','utility','overall'])
