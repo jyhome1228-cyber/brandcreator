@@ -43,13 +43,6 @@ function downloadCsv(rows:string[][], filename:string) {
 function shortDate(value:Date) {return `${value.getMonth()+1}/${value.getDate()}`;}
 
 export default function AdminDashboard({onHome}:Props) {
-  const [unlocked,setUnlocked]=useState(() => {
-    try { return sessionStorage.getItem('bramer-admin-preview-v1') === 'yes'; }
-    catch { return false; }
-  });
-  const [password,setPassword]=useState('');
-  const [loading] = useState(false);
-  const [error,setError]=useState('');
   const [testers,setTesters]=useState<BetaTester[]>([]);
   const [events,setEvents]=useState<UsageEvent[]>([]);
   const [section,setSection]=useState<AdminSection>('overview');
@@ -94,7 +87,7 @@ export default function AdminDashboard({onHome}:Props) {
       if(revision!==privateRevision.current)return;
       const message=e instanceof Error?e.message:'Firebase 관리자 데이터를 읽지 못했습니다.';
       setTesters([]);setEvents([]);
-      if(/만료|권한이 거부/.test(message))disconnectAdmin();
+      if(/만료/.test(message))disconnectAdmin();
       setAdminError(message);
     }finally{if(revision===privateRevision.current)setPrivateLoading(false);}
   }
@@ -113,7 +106,6 @@ export default function AdminDashboard({onHome}:Props) {
     }finally{setAdminPending(false);}
   }
   useEffect(()=>{
-    if(!unlocked)return;
     let cancelled=false;
     if(!hasRememberedAdminSession()){setRestoringAdmin(false);return;}
     setRestoringAdmin(true);
@@ -131,7 +123,7 @@ export default function AdminDashboard({onHome}:Props) {
       setAdminError(e instanceof Error?e.message:'관리자 인증을 복원하지 못했습니다.');
     }).finally(()=>{if(!cancelled)setRestoringAdmin(false);});
     return()=>{cancelled=true;++privateRevision.current;};
-  },[unlocked]);
+  },[]);
   const [totals,setTotals]=useState<UsageTotals|null>(null);
   const [totalsError,setTotalsError]=useState('');
   const refreshTotals=async()=>{
@@ -165,25 +157,23 @@ export default function AdminDashboard({onHome}:Props) {
       setVisitReady(false);
     }finally {setVisitLoading(false);}
   };
+  const unlocked=Boolean(adminSession);
   useEffect(()=>{if(unlocked){void refreshVisits();void refreshTotals();}},[unlocked]);
 
   useEffect(()=>{document.title='BRAMER ADMIN | 베타 운영 관리';return()=>{document.title='BRAMER | 로고만 있다면, 가이드라인이 뚝딱!';};},[]);
-  function unlock(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // This is deliberately a UI-preview PIN, not an authentication mechanism.
-    // Firestore data stays inaccessible without Firebase admin authentication.
-    if(password !== '1228') {setError('비밀번호를 확인해 주세요.');return;}
-    try {sessionStorage.setItem('bramer-admin-preview-v1','yes');} catch { /* optional */ }
-    setUnlocked(true);setPassword('');setError('');
-  }
   function logout() {
     try {sessionStorage.removeItem('bramer-admin-preview-v1');} catch { /* optional */ }
-    setUnlocked(false);setPassword('');
     disconnectAdmin();setAdminEmail('');setAdminPassword('');
-    setTesters([]);setEvents([]);setVisits([]);setVisitReady(false);setVisitError('');setError('');
-    setSection('overview');setSearch('');setOccupation('all');
+    setVisits([]);setVisitReady(false);setVisitError('');setTotals(null);setTotalsError('');
+    setSection('overview');setSearch('');setOccupation('all');setMenuOpen(false);
   }
-  const privateSection = section === 'testers' || section === 'events' || section === 'feedback';
+  useEffect(()=>{
+    if(!adminSession)return;
+    const refresh=()=>{const current=sessionRef.current;if(current?.expiresAt&&current.expiresAt<Date.now()+120000)void loadPrivateData(current)};
+    const timer=window.setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh)};
+  },[adminSession]);
   const available = visitReady;
   const activeTesters=useMemo(()=>{
     const normalized=search.trim().toLocaleLowerCase('ko-KR');
@@ -207,15 +197,15 @@ export default function AdminDashboard({onHome}:Props) {
   const latestWeek=events.filter(item=>new Date(item.createdAt).getTime()>Date.now()-7*86400000).length;
   const produced=events.filter(item=>item.event==='guideline_generated').length;
   const exported=events.filter(item=>item.event==='guideline_exported'||item.event==='export_pdf'||item.event==='export_svg').length;
-  const validData=Boolean(adminSession) && !privateLoading && !adminError; // Firebase authorization, not the preview PIN.
+  const validData=Boolean(adminSession) && !privateLoading && !adminError;
   const usageRecords=events.filter(e=>['guideline_generated','guideline_exported','export_pdf','export_svg','pdf_print_requested'].includes(e.event));
   const weeklyUsers=new Set(usageRecords.filter(e=>new Date(e.createdAt).getTime()>=Date.now()-7*86400000).map(e=>e.userId)).size;
   const usageMetrics=[
     {label:'실제 활용 계정',value:totals?.used,caption:'제작 또는 출력 · 익명 계정 중복 제외'},
     {label:'가이드라인 제작 계정',value:totals?.makers,caption:'제작 기록 · 익명 계정 중복 제외'},
     {label:'출력 이용 계정',value:totals?.exporters,caption:'SVG 다운로드 또는 PDF 출력 요청'},
-    {label:'최근 7일 활용 계정',value:validData?weeklyUsers:undefined,caption:'관리자 인증 후 조회 · 상세 기록 기준'},
-    {label:'기존 베타 등록 계정',value:validData?testers.length:undefined,caption:'기존 등록 문서 · 관리자 인증 필요'},
+    {label:'최근 7일 활용 계정',value:validData?weeklyUsers:undefined,caption:'상세 기록 기준'},
+    {label:'기존 베타 등록 계정',value:validData?testers.length:undefined,caption:'기존 등록 문서'},
     {label:'제작 기록',value:validData?produced:undefined,caption:'전체 조회된 제작 이벤트 · 중복 포함'},
   ];
   const renderUsageMetrics=()=> <section className="bramer-admin-panel" style={{marginBottom:20}}>
@@ -250,7 +240,7 @@ export default function AdminDashboard({onHome}:Props) {
   ],'bramer-usage-events.csv');
   const selectSection=(value:AdminSection)=>{setSection(value);setMenuOpen(false);};
 
-  if (!unlocked) return <div className="bramer-admin bramer-admin-pin-screen">
+  if (!unlocked || restoringAdmin) return <div className="bramer-admin bramer-admin-pin-screen">
     <header className="bramer-admin-header">
       <button type="button" className="bramer-admin-logo" onClick={onHome} aria-label="BRAMER 홈페이지"><BramerLogo light/></button>
       <span className="bramer-admin-header-name">ADMIN</span>
@@ -258,17 +248,17 @@ export default function AdminDashboard({onHome}:Props) {
     </header>
     <main className="bramer-admin-pin-main">
       <div className="bramer-admin-pin-card">
-        <span>BRAMER ADMIN</span><h1>관리자 화면</h1>
-        <p>비밀번호를 입력하면 관리자 대시보드 화면을 확인할 수 있습니다.</p>
-        <form onSubmit={unlock}>
-          <label htmlFor="bramer-admin-pin">비밀번호</label>
-          <input id="bramer-admin-pin" type="password" inputMode="numeric" autoComplete="off"
-            maxLength={12} value={password} onChange={event=>setPassword(event.target.value)}
-            placeholder="비밀번호 입력" required autoFocus/>
-          {error?<p role="alert" className="bramer-admin-pin-error">{error}</p>:null}
-          <button type="submit">확인</button>
-        </form>
-        <small>현재 4자리 코드는 화면 확인용입니다. 실제 이용자 데이터는 Firebase 관리자 인증이 필요합니다.</small>
+        <span>BRAMER ADMIN</span><h1>관리자 로그인</h1>
+        <p>한 번 로그인하면 방문 통계, 이용 기록과 테스트 후기를 모두 확인할 수 있습니다.</p>
+        {restoringAdmin?<p role="status">관리자 로그인 상태를 확인하고 있습니다.</p>:<form onSubmit={event=>void adminLogin(event)}>
+          <label htmlFor="bramer-admin-email">관리자 이메일</label>
+          <input id="bramer-admin-email" type="email" autoComplete="username" required value={adminEmail} onChange={event=>setAdminEmail(event.target.value)} placeholder="이메일"/>
+          <label htmlFor="bramer-admin-password">비밀번호</label>
+          <input id="bramer-admin-password" type="password" autoComplete="current-password" required value={adminPassword} onChange={event=>setAdminPassword(event.target.value)} placeholder="비밀번호"/>
+          {adminError?<p role="alert" className="bramer-admin-pin-error">{adminError}</p>:null}
+          <button type="submit" disabled={adminPending}>{adminPending?'로그인 중':'로그인'}</button>
+        </form>}
+        <small>관리자 계정으로만 접근할 수 있습니다. 공용 기기에서는 사용 후 로그아웃해 주세요.</small>
       </div>
     </main>
   </div>;
@@ -278,7 +268,7 @@ export default function AdminDashboard({onHome}:Props) {
       <span className="bramer-admin-header-name">ADMIN</span>
       <div className="bramer-admin-header-actions">
         <span className={'bramer-admin-connection '+(available?'connected':'')}>{statusMessage}</span>
-        {unlocked?<button type="button" onClick={logout}>잠금</button>:null}
+        <button type="button" onClick={logout}>로그아웃</button>
         <button type="button" className="bramer-admin-home" onClick={onHome}>홈페이지</button>
       </div>
     </header>
@@ -300,7 +290,7 @@ export default function AdminDashboard({onHome}:Props) {
             <p>BRAMER ADMINISTRATION</p>
             <h1>{sectionNames[section]}</h1>
             <span>{section==='overview'?'베타 서비스 이용 현황을 한곳에서 확인합니다.':
-              section==='visitors'?'날짜별 방문 횟수와 누적 집계를 확인합니다.':section==='testers'?'등록한 사용자 정보와 활동 현황을 확인합니다.':'가이드라인 제작과 이용 기록을 살펴봅니다.'}</span>
+              section==='visitors'?'날짜별 방문 횟수와 누적 집계를 확인합니다.':section==='testers'?'등록한 사용자 정보와 활동 현황을 확인합니다.':section==='feedback'?'등록된 테스트 후기와 평가 결과를 확인합니다.':'가이드라인 제작과 이용 기록을 살펴봅니다.'}</span>
           </div>
           <div className="bramer-admin-title-actions">
             <button type="button" className="bramer-admin-mobile-nav" aria-expanded={menuOpen}
@@ -332,27 +322,7 @@ export default function AdminDashboard({onHome}:Props) {
             </div>
           </div><span>{visitLoading?'조회 중':visitReady?'집계 연결':'설정 확인'}</span>
         </section> : null}
-        {error?<div className="bramer-admin-error" role="alert">{error}</div>:null}
-        {privateSection && restoringAdmin?<div className="bramer-admin-panel" role="status">저장된 관리자 인증을 확인하는 중입니다.</div>:null}
-        {privateSection && !adminSession && !restoringAdmin?
-          <section className="bramer-admin-signin bramer-admin-private-login">
-            <div className="bramer-admin-signin-top">
-              <small>BRAMER ADMIN</small><h2>관리자 연결</h2>
-              <p>처음 한 번만 관리자 계정으로 연결하면 이 브라우저에서 인증을 유지하고 등록자 정보를 자동으로 불러옵니다. 공용 기기에서는 이용 후 관리자 연결을 해제해 주세요.</p>
-            </div>
-            <form onSubmit={event=>void adminLogin(event)}>
-              <label><span>관리자 이메일</span><input type="email" autoComplete="username" required
-                value={adminEmail} onChange={event=>setAdminEmail(event.target.value)} placeholder="이메일"/></label>
-              <label><span>비밀번호</span><input type="password" autoComplete="current-password" required
-                value={adminPassword} onChange={event=>setAdminPassword(event.target.value)} placeholder="비밀번호"/></label>
-              <button type="submit" disabled={adminPending}>{adminPending?'인증 중':'등록자 조회 인증'}</button>
-            </form>
-            {adminError?<p role="alert" className="bramer-admin-error">{adminError}</p>:null}
-          </section>:null}
-        {privateSection && adminSession?<div className="bramer-admin-verified"><span>Firebase 관리자 인증됨</span>
-          <button type="button" onClick={disconnectAdmin}>관리자 연결 해제</button>
-          <button type="button" onClick={()=>void loadPrivateData(adminSession)} disabled={privateLoading}>{privateLoading?'조회 중':'데이터 새로고침'}</button>
-        </div>:null}
+        {adminError?<div className="bramer-admin-error" role="alert">{adminError}</div>:null}
         <div className="bramer-admin-preview-data">
           {section==='overview'?<>
             {renderUsageMetrics()}
