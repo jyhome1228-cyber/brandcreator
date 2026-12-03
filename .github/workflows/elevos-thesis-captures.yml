@@ -1,0 +1,73 @@
+name: ELEVOS thesis captures
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/elevos-thesis-captures.yml']
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual UI and generated artwork
+        shell: bash
+        run: |
+          mkdir -p artifacts/elevos/UI artifacts/elevos/Results artifacts/elevos/SVG
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/bramer-preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          cat > capture-elevos.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('node:fs');
+          const path=require('node:path');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+            try{
+              const context=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1,locale:'ko-KR',reducedMotion:'reduce'});
+              const page=await context.newPage();
+              const root='http://127.0.0.1:4173/';
+              const out='artifacts/elevos';
+              await page.goto(root+'#/demo');
+              await page.locator('.execution-workspace').waitFor({timeout:45000});
+              await page.evaluate(()=>document.fonts.ready);
+              const labels=['brand-information','industry','svg-analysis','color-typography','final-settings','generation','generated-gallery'];
+              for(let i=0;i<labels.length;i++){
+                await page.locator('.execution-steps button').nth(i).click();
+                await page.evaluate(()=>document.fonts.ready);
+                await page.evaluate(()=>window.scrollTo(0,0));
+                await page.waitForTimeout(250);
+                if(i===6)await page.locator('.execution-gallery button').last().waitFor();
+                await page.screenshot({path:path.join(out,'UI',String(i+1).padStart(2,'0')+'_'+labels[i]+'.png'),fullPage:i===6||i===4,animations:'disabled'});
+              }
+              const data=await page.locator('.execution-gallery button').evaluateAll(nodes=>nodes.map((n,i)=>({n:i+1,title:n.innerText,src:n.querySelector('img').getAttribute('src')})));
+              if(data.length!==26)throw Error('Expected 26 actual generated pages, got '+data.length);
+              for(const item of data){
+                const xml=decodeURIComponent(item.src.slice(item.src.indexOf(',')+1));
+                const name=String(item.n).padStart(2,'0')+'_'+item.title.replace(/^\d+\s*·\s*/,'').trim().replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,'-').slice(0,65);
+                fs.writeFileSync(path.join(out,'SVG',name+'.svg'),xml);
+                const art=await context.newPage();
+                await art.setViewportSize({width:2376,height:1680});
+                await art.setContent('<html><head><style>html,body{margin:0;width:100%;height:100%;background:white}svg{width:100%;height:100%;display:block}</style></head><body>'+xml.replace(/^<\?xml[^?]*\?>/,'')+'</body></html>');
+                await art.evaluate(()=>document.fonts.ready);
+                await art.screenshot({path:path.join(out,'Results',name+'.png'),animations:'disabled'});
+                await art.close();
+              }
+              fs.writeFileSync(path.join(out,'README.txt'),'BRAMER ELEVOS guided demonstration\nSource revision: '+process.env.GITHUB_SHA+'\nUI: Chromium screenshots of the built demo (1920x1080 viewport).\nResults: PNG renders of actual generated guideline SVGs (2376x1680).\nSVG: original generated files, 26 pages.\nThe ELEVOS slogan, typefaces and example contact data are demonstration settings, not certified brand rules.\n');
+              console.log('Captured 7 UI stages and '+data.length+' generated pages');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node capture-elevos.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ELEVOS-thesis-figures
+          path: artifacts/elevos/
+          retention-days: 30
