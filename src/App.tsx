@@ -1,3 +1,4 @@
+import ExecutionDemo from './ExecutionDemo';
 import { HelpTip, StepGuidance, EditorGuidance } from './components/WorkspaceGuidance';
 import { scopeSvg } from './guideline-system/svgScope';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -75,13 +76,13 @@ function isHex(value: string): boolean {
 
 export default function App() {
   const [project, setProject] = useState<BrandProject>(initialProject);
-  const [mode, setMode] = useState<'landing' | 'admin' | 'manifesto' | 'welcome' | 'dashboard' | 'guide' | 'setup' | 'editor' | 'projects' | 'help'>(() => location.hash === '#/admin' ? 'admin' : location.hash === '#/technology' ? 'manifesto' : location.hash === '#/create' || location.hash === '#/editor' ? 'setup' : location.hash === '#/dashboard' ? 'dashboard' : location.hash === '#/welcome' ? 'welcome' : location.hash === '#/guide' ? 'guide' : location.hash === '#/projects' ? 'projects' : location.hash === '#/help' ? 'help' : 'landing');
+  const [mode, setMode] = useState<'landing' | 'demo' | 'admin' | 'manifesto' | 'welcome' | 'dashboard' | 'guide' | 'setup' | 'editor' | 'projects' | 'help'>(() => location.hash === '#/demo' ? 'demo' : location.hash === '#/admin' ? 'admin' : location.hash === '#/technology' ? 'manifesto' : location.hash === '#/create' || location.hash === '#/editor' ? 'setup' : location.hash === '#/dashboard' ? 'dashboard' : location.hash === '#/welcome' ? 'welcome' : location.hash === '#/guide' ? 'guide' : location.hash === '#/projects' ? 'projects' : location.hash === '#/help' ? 'help' : 'landing');
   const [showFirstCoach, setShowFirstCoach] = useState(false);
   useEffect(() => {
     // Public pages are counted once per browser tab/day. Admin traffic is excluded.
     // Tracking only writes date and aggregate counts. Availability depends on
     // Firebase anonymous auth + published Firestore rules.
-    void recordVisit().catch(() => { /* Tracking must never block the website. */ });
+    if(mode!=='demo') void recordVisit().catch(() => { /* Tracking must never block the website. */ });
   }, [mode]);
   const [welcomeLanguage] = useState<'ko'|'en'>(() => {
     try { return localStorage.getItem('bramer-site-language')==='en'?'en':'ko'; } catch { return 'ko'; }
@@ -124,7 +125,8 @@ export default function App() {
   };
   useEffect(() => {
     const syncRoute = () => {
-      if (window.location.hash === '#/admin') setMode('admin');
+      if (window.location.hash === '#/demo') { setMode('demo'); window.scrollTo(0,0); }
+      else if (window.location.hash === '#/admin') setMode('admin');
       else if (window.location.hash === '#/technology') setMode('manifesto');
       else if (window.location.hash === '#/dashboard') setMode('dashboard');
       else if (window.location.hash === '#/welcome') setMode('welcome');
@@ -564,6 +566,7 @@ export default function App() {
   };
 
   if (!hydrated && (mode==='setup' || mode==='editor')) return <div className="bramer-loading-project" role="status">저장된 프로젝트 확인 중...</div>;
+  if (mode === 'demo') return <ExecutionDemo onHome={goHome} onStart={enterWorkspace}/>;
   if (mode === 'admin') return <AdminDashboard onHome={goHome}/>;
   if (mode === 'manifesto') return <TechnicalManifesto onHome={goHome} onBeta={enterBetaFromManifesto}/>;
   if (mode === 'projects') return <ProjectLibrary projects={savedProjects}
