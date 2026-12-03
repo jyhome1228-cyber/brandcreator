@@ -376,7 +376,7 @@ try{
  const mobileLandingWidth=await mp.evaluate(()=>({screen:innerWidth,page:document.documentElement.scrollWidth}));
  assert.ok(mobileLandingWidth.page<=mobileLandingWidth.screen+3,'Mobile landing overflow '+JSON.stringify(mobileLandingWidth));
  await mp.getByRole('button',{name:'메뉴 열기'}).click();
- assert.equal(await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link').count(),4,'Mobile navigation should expose all four pages');
+ assert.equal(await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link').count(),5,'Mobile navigation should expose all five pages');
  await mp.getByRole('navigation',{name:'모바일 메뉴'}).getByRole('link',{name:'이용 방법'}).click();
  assert.equal(await mp.getByRole('button',{name:'메뉴 열기'}).count(),1,'Mobile navigation closes after selection');
  await mp.getByRole('button',{name:'메뉴 열기'}).click();
@@ -535,6 +535,19 @@ try{
  }
  assert.deepEqual(complexErrors,[]);
  await complex.close();
+ const demo=await context.newPage();
+ await demo.goto(url+'#/demo',{waitUntil:'domcontentloaded'});
+ await demo.locator('.execution-workspace').waitFor();
+ await demo.getByRole('button',{name:'결과물 확인'}).click();
+ await demo.locator('.execution-gallery button').first().waitFor();
+ assert.equal(await demo.locator('.execution-gallery button').count(),26);
+ await demo.locator('.execution-gallery button').first().click();
+ await demo.locator('.execution-detail img').waitFor();
+ await demo.getByRole('button',{name:'다시 보기',exact:true}).click();
+ await demo.getByRole('button',{name:'일시정지',exact:true}).click();
+ assert.equal(await demo.locator('.execution-steps button[aria-current=step]').innerText(),'01\n브랜드 정보');
+ await demo.close();
+ pass('ELEVOS demo actual 26-page generation, preview and replay controls');
  await mobile.close();await context.close();
  console.log('BRAMER browser QA PASSED',count,'checks');
 } catch(error){
