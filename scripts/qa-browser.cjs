@@ -553,9 +553,9 @@ try{
  let feedbackPayload=null;
  await feedbackPage.route('**/documents/feedback?documentId=*',async route=>{feedbackPayload=route.request().postDataJSON();await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({name:'feedback/qa'})})});
  await feedbackPage.goto(url+'#/feedback',{waitUntil:'domcontentloaded'});
- await feedbackPage.locator('.feedback-field select').nth(0).selectOption('브랜드·시각디자이너');
- await feedbackPage.locator('.feedback-field select').nth(1).selectOption('실제 가이드라인 제작');
- await feedbackPage.locator('.feedback-field select').nth(2).selectOption('PC');
+ await feedbackPage.getByLabel('성함 *',{exact:true}).fill('테스트 사용자');
+ await feedbackPage.getByLabel('연락처 *',{exact:true}).fill('010-0000-0000');
+ assert.equal(await feedbackPage.locator('.feedback-field select').count(),0);
  for(const key of ['ease','clarity','design','utility','overall'])await feedbackPage.locator('input[name="'+key+'"][value="5"]').check();
  await feedbackPage.locator('textarea').first().fill('QA feedback');
  await feedbackPage.locator('.feedback-consent input').check();
@@ -563,6 +563,9 @@ try{
  await feedbackPage.getByText('후기가 등록되었습니다.').waitFor();
  assert.equal(feedbackPayload.fields.scores.mapValue.fields.overall.integerValue,'5');
  assert.equal(feedbackPayload.fields.consent.booleanValue,true);
+ assert.equal(feedbackPayload.fields.name.stringValue,'테스트 사용자');
+ assert.equal(feedbackPayload.fields.phone.stringValue,'01000000000');
+ assert.ok(!('device' in feedbackPayload.fields));
  await feedbackPage.close();
  pass('feedback form submits validated anonymous response');
  await mobile.close();await context.close();
