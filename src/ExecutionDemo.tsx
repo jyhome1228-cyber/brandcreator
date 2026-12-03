@@ -69,7 +69,7 @@ export default function ExecutionDemo({onHome,onStart}:{onHome:()=>void;onStart:
  },[playing,stage,elapsed]);
  useEffect(()=>{if(stage===6)setPlaying(false)},[stage]);
  const replay=()=>{move(0);setPlaying(true);setError('')};
- const advance=()=>{setPlaying(false);move(stage+1)};
+ const advance=()=>{const next=Math.min(stages.length-1,stage+1);move(next);setPlaying(next<stages.length-1)};
  const valueMs=stage===6?0:elapsed;
  const analysis=logo?.analysis;
  const active=pageImages.find(p=>p.id===selected);
