@@ -94,7 +94,7 @@ export default function HelpView({onHome,onProjects,onGuide,onNew,onHelp}:Props)
             <div><span>02</span><strong>SVG</strong><p>페이지별 SVG 또는 선택한 페이지 전체를 ZIP으로 저장할 수 있습니다.</p></div>
             <div><span>03</span><strong>프로젝트 백업 (JSON)</strong><p>편집 데이터를 백업하고 다른 기기에서 가져올 수 있습니다.</p></div>
           </div>
-          <div className="bramer-help-storage-note"><strong>저장 안내</strong><p>프로젝트는 현재 브라우저에 저장됩니다. 브라우저 데이터를 지우기 전에 JSON 파일로 백업해 주세요.</p></div>
+          <div className="bramer-help-storage-note"><strong>저장 안내</strong><p>프로젝트는 현재 브라우저에 저장되며 클라우드 동기화 기능은 아직 제공하지 않습니다. 브라우저 데이터를 지우기 전에 JSON 파일로 백업해 주세요.</p></div>
         </section>
 
         <section id="help-faq" className="bramer-help-chapter bramer-help-faq">
